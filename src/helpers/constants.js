@@ -101,7 +101,8 @@ export const ShowRegistrationPopup = ({ isOpen, onClose, langParam }) => {
     params.referral_type = 14;
     params.referral_value = campaignParams.split("=")[1]; // Extract only the value of campaign_code
   } else if (langParam) {
-    params.langParam = langParam; // Include langParam if it exists.
+    params.referral_type = 2;
+    params.referral_value = localStorage.getItem(IB_PARAMS.node); // Extract only the value of node
   }
 
   // Convert params object to a string

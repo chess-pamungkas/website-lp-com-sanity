@@ -8,6 +8,7 @@ import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { useTranslationWithVariables } from "../../../../../helpers/hooks/use-translation-with-vars";
 import { useRtlDirection } from "../../../../../helpers/hooks/use-rtl-direction";
 import { sendLog } from "../../../../../helpers/services/log-service";
+import { IB_PARAMS } from "../../../../../helpers/services/ib-service";
 import countries from "../../../../shared/countries";
 import ClientResolverContext from "../../../../../context/client-resolver-context";
 import { PORTAL_LANGUAGES_MAP } from "../../../../../helpers/lang-options.config";
@@ -1618,6 +1619,7 @@ const PopupRegistrationForm = ({ params }) => {
                 }
 
                 const isSpecificReferralType =
+                  parsedType === 2 || // Node Link
                   parsedType === 12 || // IB Referral Link
                   parsedType === 14; // Campaign Link
 
@@ -1746,6 +1748,7 @@ const PopupRegistrationForm = ({ params }) => {
           }
 
           const isSpecificReferralType =
+            parsedType === 2 || // Node Link
             parsedType === 12 || // IB Referral Link
             parsedType === 14; // Campaign Link
 
@@ -1776,6 +1779,7 @@ const PopupRegistrationForm = ({ params }) => {
 
         // Check if this is a specific referral type registration (IB Referral or Campaign)
         const isSpecificReferralType =
+          referralParams.type === 2 || // Node Link
           referralParams.type === 12 || // IB Referral Link
           referralParams.type === 14; // Campaign Link
 
@@ -2092,8 +2096,25 @@ const PopupRegistrationForm = ({ params }) => {
         finalReferralType = Number(finalReferralType);
       }
 
-      // Check if this is a specific referral type registration (IB Referral or Campaign)
+      // 8. If referral_type is 2 and referral_value is still null or empty, try to get it from localStorage
+      if (
+        finalReferralType === 2 &&
+        (!finalReferralValue || finalReferralValue === null) &&
+        typeof window !== "undefined"
+      ) {
+        try {
+          const nodeValue = localStorage.getItem(IB_PARAMS.node);
+          if (nodeValue) {
+            finalReferralValue = nodeValue;
+          }
+        } catch (e) {
+          // Ignore localStorage errors
+        }
+      }
+
+      // Check if this is a specific referral type registration (IB Referral, Campaign, or Language-based Node)
       const isSpecificReferralType =
+        finalReferralType === 2 || // Language-based referral (node)
         finalReferralType === 12 || // IB Referral Link
         finalReferralType === 14; // Campaign Link
 
