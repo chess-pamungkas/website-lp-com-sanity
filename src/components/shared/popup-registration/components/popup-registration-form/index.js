@@ -16,6 +16,7 @@ import selectorIcon from "../../../../../assets/images/icons/popup-registration/
 import chevronDownIcon from "../../../../../assets/images/icons/popup-registration/chevron-down.svg";
 import { cleanRTLAttributes } from "../../index";
 import ReusableButtons from "../../../../../components/shared/reusable-buttons";
+import { IB_PARAMS } from "../../../../../helpers/services/ib-service";
 const { ArrowIcon } = ReusableButtons;
 
 // RTL languages - Arabic
@@ -1667,7 +1668,8 @@ const PopupRegistrationForm = ({ params }) => {
 
                 const isSpecificReferralType =
                   parsedType === 12 || // IB Referral Link
-                  parsedType === 14; // Campaign Link
+                  parsedType === 14 || // Campaign Link
+                  parsedType === 2; // Node (e.g., NDE)
 
                 if (isSpecificReferralType) {
                   referralParams.type = parsedType;
@@ -1795,7 +1797,8 @@ const PopupRegistrationForm = ({ params }) => {
 
           const isSpecificReferralType =
             parsedType === 12 || // IB Referral Link
-            parsedType === 14; // Campaign Link
+            parsedType === 14 || // Campaign Link
+            parsedType === 2; // Node (e.g., NDE)
 
           if (isSpecificReferralType && storageValue && !referralParams.value) {
             referralParams.value = storageValue;
@@ -1822,10 +1825,11 @@ const PopupRegistrationForm = ({ params }) => {
           referralParams.type = Number(referralParams.type);
         }
 
-        // Check if this is a specific referral type registration (IB Referral or Campaign)
+        // Check if this is a specific referral type registration (IB Referral, Campaign, or Node)
         const isSpecificReferralType =
           referralParams.type === 12 || // IB Referral Link
-          referralParams.type === 14; // Campaign Link
+          referralParams.type === 14 || // Campaign Link
+          referralParams.type === 2; // Node (e.g., NDE)
 
         // For Normal Registration, explicitly set referral parameters to null and clear storage
         if (!isSpecificReferralType) {
@@ -1922,7 +1926,8 @@ const PopupRegistrationForm = ({ params }) => {
 
               const isSpecificReferralType =
                 parsedType === 12 || // IB Referral Link
-                parsedType === 14; // Campaign Link
+                parsedType === 14 || // Campaign Link
+                parsedType === 2; // Node (e.g., NDE)
 
               if (isSpecificReferralType) {
                 setReferralType(parsedType);
@@ -2135,15 +2140,30 @@ const PopupRegistrationForm = ({ params }) => {
         }
       }
 
-      // 7. Normalize referral type to number if it's numeric
+      // 7. Check for node in localStorage if referral_type is not set yet
+      if (finalReferralType === null && typeof window !== "undefined") {
+        try {
+          const nodeValue = localStorage.getItem(IB_PARAMS.node);
+          if (nodeValue) {
+            // If node exists, set referral_type to 2 and referral_value to node
+            finalReferralType = 2;
+            finalReferralValue = nodeValue;
+          }
+        } catch (e) {
+          // Ignore localStorage errors
+        }
+      }
+
+      // 8. Normalize referral type to number if it's numeric
       if (finalReferralType !== null && !isNaN(finalReferralType)) {
         finalReferralType = Number(finalReferralType);
       }
 
-      // Check if this is a specific referral type registration (IB Referral or Campaign)
+      // Check if this is a specific referral type registration (IB Referral, Campaign, or Node)
       const isSpecificReferralType =
         finalReferralType === 12 || // IB Referral Link
-        finalReferralType === 14; // Campaign Link
+        finalReferralType === 14 || // Campaign Link
+        finalReferralType === 2; // Node (e.g., NDE)
 
       // If not a specific referral type, clear the referral value
       if (!isSpecificReferralType) {
@@ -2164,7 +2184,7 @@ const PopupRegistrationForm = ({ params }) => {
 
       // Registration data prepared and ready to send
 
-      // Only include referral parameters if they exist and this is a specific referral type
+      // Only include referral parameters if they exist
       if (finalReferralType !== null) {
         // FIXED: Ensure referral_type is always a valid integer
         const referralTypeInt = parseInt(finalReferralType, 10);
@@ -2173,7 +2193,7 @@ const PopupRegistrationForm = ({ params }) => {
         }
       }
 
-      // Only include referral_value if we have a specific referral type
+      // Include referral_value if we have a specific referral type (12, 14, or 2)
       if (isSpecificReferralType && finalReferralValue !== null) {
         registrationData.referral_value = finalReferralValue;
       }
