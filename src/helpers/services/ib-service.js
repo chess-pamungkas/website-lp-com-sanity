@@ -16,6 +16,47 @@ export const getIBParamsAndSetToStorage = () => {
   if (isBrowser()) {
     const urlParams = getParamsFromUrl();
     const r_code = urlParams.get(IB_PARAMS.r_code);
+    const expiry_date = urlParams.get("expiry_date");
+
+    // Remove r_code and expiry_date parameters from URL immediately and forcefully
+    const cleanUrlFromParams = () => {
+      const currentUrl = new URL(window.location.href);
+      let urlChanged = false;
+
+      // Remove r_code parameter
+      if (currentUrl.searchParams.has(IB_PARAMS.r_code)) {
+        currentUrl.searchParams.delete(IB_PARAMS.r_code);
+        urlChanged = true;
+      }
+
+      // Remove expiry_date parameter
+      if (currentUrl.searchParams.has("expiry_date")) {
+        currentUrl.searchParams.delete("expiry_date");
+        urlChanged = true;
+      }
+
+      if (urlChanged) {
+        // Build clean URL - preserve pathname, other params, and hash
+        let cleanUrl = currentUrl.pathname;
+
+        // Add remaining query parameters if any
+        const remainingParams = currentUrl.searchParams.toString();
+        if (remainingParams) {
+          cleanUrl += `?${remainingParams}`;
+        }
+
+        // Add hash if exists
+        if (currentUrl.hash) {
+          cleanUrl += currentUrl.hash;
+        }
+
+        // Update URL immediately
+        window.history.replaceState(null, "", cleanUrl);
+
+        return true; // URL was cleaned
+      }
+      return false; // No parameters found to clean
+    };
 
     // Check if r_code parameter exists in URL (regardless of position)
     if (r_code) {
@@ -24,37 +65,27 @@ export const getIBParamsAndSetToStorage = () => {
       localStorage.removeItem(CAMPAIGN_PARAMS.campaign_code);
       localStorage.removeItem(CAMPAIGN_PARAMS.node);
 
-      // Remove r_code parameter from URL immediately and forcefully
-      const cleanUrlFromParams = () => {
-        const currentUrl = new URL(window.location.href);
-
-        if (currentUrl.searchParams.has(IB_PARAMS.r_code)) {
-          // Remove r_code parameter
-          currentUrl.searchParams.delete(IB_PARAMS.r_code);
-
-          // Build clean URL - preserve pathname, other params, and hash
-          let cleanUrl = currentUrl.pathname;
-
-          // Add remaining query parameters if any
-          const remainingParams = currentUrl.searchParams.toString();
-          if (remainingParams) {
-            cleanUrl += `?${remainingParams}`;
-          }
-
-          // Add hash if exists
-          if (currentUrl.hash) {
-            cleanUrl += currentUrl.hash;
-          }
-
-          // Update URL immediately
-          window.history.replaceState(null, "", cleanUrl);
-
-          return true; // URL was cleaned
-        }
-        return false; // No r_code found
-      };
+      // Save expiry_date to localStorage if it exists
+      if (expiry_date) {
+        localStorage.setItem("expiry_date", expiry_date);
+      } else {
+        localStorage.removeItem("expiry_date");
+      }
 
       // Clean URL immediately
+      cleanUrlFromParams();
+
+      // Also clean after a short delay to catch any late URL manipulations
+      setTimeout(() => {
+        cleanUrlFromParams();
+      }, 10);
+
+      // And clean again after a longer delay to be absolutely sure
+      setTimeout(() => {
+        cleanUrlFromParams();
+      }, 100);
+    } else if (expiry_date) {
+      // If only expiry_date exists (without r_code), save it and clean it from URL
       cleanUrlFromParams();
 
       // Also clean after a short delay to catch any late URL manipulations
@@ -72,6 +103,8 @@ export const getIBParamsAndSetToStorage = () => {
       localStorage.removeItem(IB_PARAMS.r_code);
       // Clear campaign_code if node is set
       localStorage.removeItem(CAMPAIGN_PARAMS.campaign_code);
+      // Clear expiry_date if node is set
+      localStorage.removeItem("expiry_date");
     }
   }
 };
