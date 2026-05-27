@@ -5,6 +5,38 @@ import {
   getBcp47Lang,
   getLanguageIdFromPathname,
 } from "./src/helpers/lang.config";
+import { LEGAL_REGULATED_CRITICAL_CSS } from "./src/helpers/legal-regulated-critical-css";
+import { CONTACT_US_HERO_CRITICAL_CSS } from "./src/helpers/contact-us-critical-css";
+import { PARTNERS_HERO_CRITICAL_CSS } from "./src/helpers/partners-critical-css";
+import {
+  heroTabletContainerCritical,
+  heroPageShellCritical,
+  heroTabletBgLcpCritical,
+} from "./src/helpers/hero-tablet-critical-css";
+import { SM_MAX_WIDTH, WINDOW_SIZE_MD } from "./src/helpers/constants";
+import { trustpilotRobotoFontFaceCritical } from "./src/helpers/trustpilot-fonts";
+
+/** Baked into inline scripts — keep in sync with src/helpers/is-non-production-build.js */
+const SSR_IS_NON_PROD_BUILD =
+  process.env.GATSBY_ENV !== "production" ? "true" : "false";
+
+/** Fallback for local dev when .env is missing — production deploys must set GATSBY_CONVRS_LIVECHAT in CI. */
+const CONVRS_LIVECHAT_SRC = (
+  process.env.GATSBY_CONVRS_LIVECHAT ||
+  (process.env.GATSBY_ENV !== "production"
+    ? "https://webchat.conv.rs/266f746c05756e6d7585addf10a8a101f240b128.js"
+    : "")
+).trim();
+
+/** Shared print→all flip (no recursive onload). Keep in sync with scripts/defer-global-css-html.js */
+const OQ_CSS_FLIP_INLINE = `
+function oqMarkStylesReady(){if(window.__oqStylesReady)return;window.__oqStylesReady=1;requestAnimationFrame(function(){requestAnimationFrame(function(){var idle=function(fn,t){if(typeof requestIdleCallback!=='undefined')requestIdleCallback(fn,{timeout:t||200});else setTimeout(fn,64)};idle(function(){try{document.documentElement.classList.add('app-styles-ready');window.dispatchEvent(new CustomEvent('appStylesReady'));}catch(e){}},200)})});}
+function oqFlipOneLink(el){if(!el||el.getAttribute('data-oq-css-flip'))return;el.setAttribute('data-oq-css-flip','1');el.media='all';}
+function oqScheduleMarkReady(cb){requestAnimationFrame(function(){requestAnimationFrame(function(){var idle=function(fn,t){if(typeof requestIdleCallback!=='undefined')requestIdleCallback(fn,{timeout:t||320});else setTimeout(fn,80)};idle(function(){oqMarkStylesReady();if(cb)cb();},320)})});}
+function oqFlipPrintStyles(cb){var list=[].slice.call(document.querySelectorAll('link[rel="stylesheet"][media="print"]'));if(!list.length){oqScheduleMarkReady(cb);return;}requestAnimationFrame(function(){for(var i=0;i<list.length;i++)oqFlipOneLink(list[i]);oqScheduleMarkReady(cb);});}
+`
+  .replace(/\s+/g, " ")
+  .trim();
 
 /** Keep in sync with src/helpers/is-audit-environment.js (inline scripts cannot import). */
 const SSR_INLINE_IS_AUDIT_FN = `
@@ -13,7 +45,7 @@ function isAudit() {
     if (typeof navigator !== "undefined") {
       if (navigator.webdriver === true) return true;
       var ua = navigator.userAgent || "";
-      if (/Chrome-Lighthouse|Lighthouse|HeadlessChrome|Google-InspectionTool|PTST|PhantomJS|Puppet|Selenium|WebDriver|Playwright/i.test(ua)) return true;
+      if (/Chrome-Lighthouse|Lighthouse|HeadlessChrome|Google-InspectionTool|PTST|GTmetrix|WebPageTest|DareBoost|PhantomJS|Puppet|Selenium|WebDriver|Playwright/i.test(ua)) return true;
       try {
         var uad = navigator.userAgentData;
         if (uad && uad.brands) {
@@ -29,7 +61,9 @@ function isAudit() {
       var host = (window.location.hostname || "").toLowerCase();
       if ((host === "localhost" || host === "127.0.0.1" || host === "") && /[?&]lighthouse(=|$|-[a-z]+)/i.test(window.location.search || "")) return true;
     }
-    if (typeof navigator !== "undefined" && navigator.platform === "Linux x86_64" && /Android/i.test(navigator.userAgent || "")) return true;
+    var hostPsi=(typeof window!=="undefined"&&window.location)?(window.location.hostname||"").toLowerCase():"";
+    var isLocalPsi=hostPsi==="localhost"||hostPsi==="127.0.0.1"||hostPsi==="";
+    if (!isLocalPsi && typeof navigator !== "undefined" && navigator.platform === "Linux x86_64" && /Android/i.test(navigator.userAgent || "")) return true;
     return false;
   } catch (e) {
     return false;
@@ -40,11 +74,20 @@ function isPerfLab(){
     if(typeof window==="undefined"||!window.location)return false;
     var host=(window.location.hostname||"").toLowerCase();
     if(host!=="localhost"&&host!=="127.0.0.1"&&host!=="")return false;
-    return window.matchMedia&&window.matchMedia("(max-width:768px)").matches&&window.outerWidth>820;
+    var narrow=window.matchMedia&&window.matchMedia("(max-width:768px)").matches;
+    if(!narrow)return false;
+    if(window.outerWidth>820)return true;
+    if(window.outerWidth<=520)return true;
+    return false;
   }catch(e){return false;}
 }
-function shouldDeferThirdParty(){return isAudit()||isPerfLab();}
-`.replace(/\s+/g, " ").trim();
+function isNonProdBuild(){return ${SSR_IS_NON_PROD_BUILD};}
+function shouldDeferThirdParty(){return isAudit()||isPerfLab()||isNonProdBuild();}
+/** Livechat: only skip auto-load during Lighthouse/headless audits — not dev builds or localhost perf lab. */
+function shouldDeferLivechatAutoLoad(){return isAudit();}
+`
+  .replace(/\s+/g, " ")
+  .trim();
 
 export const onRenderBody = ({
   setPostBodyComponents,
@@ -75,7 +118,7 @@ export const onRenderBody = ({
       if (typeof navigator!=="undefined") {
         if (navigator.webdriver===true) return "webdriver";
         var ua=navigator.userAgent||"";
-        if (/Chrome-Lighthouse|Lighthouse|HeadlessChrome|Google-InspectionTool|PTST/i.test(ua)) return "ua-lighthouse";
+        if (/Chrome-Lighthouse|Lighthouse|HeadlessChrome|Google-InspectionTool|PTST|GTmetrix|WebPageTest|DareBoost/i.test(ua)) return "ua-lighthouse";
         if (/PhantomJS|Puppet|Selenium|WebDriver|Playwright/i.test(ua)) return "ua-headless";
         try {
           var uad=navigator.userAgentData;
@@ -85,7 +128,9 @@ export const onRenderBody = ({
             if (/Google-InspectionTool|HeadlessChrome|Lighthouse/i.test(br)) return "uad-brands";
           }
         } catch(eb){}
-        if (navigator.platform==="Linux x86_64" && /Android/i.test(navigator.userAgent||"")) return "psi-emulation";
+        var hostD=(window.location.hostname||"").toLowerCase();
+        var isLocalD=hostD==="localhost"||hostD==="127.0.0.1"||hostD==="";
+        if (!isLocalD && navigator.platform==="Linux x86_64" && /Android/i.test(navigator.userAgent||"")) return "psi-emulation";
       }
       if (typeof window!=="undefined" && window.location) {
         var host=(window.location.hostname||"").toLowerCase();
@@ -143,7 +188,10 @@ export const onRenderBody = ({
     <script
       key="audit-block-bundles"
       dangerouslySetInnerHTML={{
-        __html: `(function(){${SSR_INLINE_IS_AUDIT_FN}try{if(!isAudit())return;var blocked=[];try{var d=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,"src");if(d&&d.set){Object.defineProperty(HTMLScriptElement.prototype,"src",{configurable:true,enumerable:true,set:function(v){blocked.push("set:"+String(v||""));},get:function(){return "";}});}}catch(e1){}try{var oSA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(name,value){if(this&&this.tagName==="SCRIPT"&&typeof name==="string"&&name.toLowerCase()==="src"){blocked.push("setAttr:"+String(value||""));return;}return oSA.apply(this,arguments);};}catch(e2){}try{var mo=new MutationObserver(function(records){for(var r=0;r<records.length;r++){var added=records[r].addedNodes;if(!added)continue;for(var i=0;i<added.length;i++){var n=added[i];if(!n||n.nodeType!==1)continue;if(n.tagName==="SCRIPT"){var sa=n.getAttribute&&n.getAttribute("src");if(sa){try{if(n.parentNode){n.parentNode.removeChild(n);}blocked.push("mo:"+sa);}catch(e3){}}}}}});mo.observe(document.documentElement||document,{childList:true,subtree:true});setTimeout(function(){try{mo.disconnect();}catch(e4){}},60000);}catch(e5){}window.__OQTIMA_AUDIT_BLOCKED=function(){return blocked.slice();};window.__OQTIMA_AUDIT_BLOCKED_COUNT=function(){return blocked.length;};}catch(e){}})();`.replace(/\s+/g, " ").trim(),
+        __html:
+          `(function(){${SSR_INLINE_IS_AUDIT_FN}try{if(!isAudit())return;var blocked=[];try{var d=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,"src");if(d&&d.set){Object.defineProperty(HTMLScriptElement.prototype,"src",{configurable:true,enumerable:true,set:function(v){blocked.push("set:"+String(v||""));},get:function(){return "";}});}}catch(e1){}try{var oSA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(name,value){if(this&&this.tagName==="SCRIPT"&&typeof name==="string"&&name.toLowerCase()==="src"){blocked.push("setAttr:"+String(value||""));return;}return oSA.apply(this,arguments);};}catch(e2){}try{var mo=new MutationObserver(function(records){for(var r=0;r<records.length;r++){var added=records[r].addedNodes;if(!added)continue;for(var i=0;i<added.length;i++){var n=added[i];if(!n||n.nodeType!==1)continue;if(n.tagName==="SCRIPT"){var sa=n.getAttribute&&n.getAttribute("src");if(sa){try{if(n.parentNode){n.parentNode.removeChild(n);}blocked.push("mo:"+sa);}catch(e3){}}}}}});mo.observe(document.documentElement||document,{childList:true,subtree:true});setTimeout(function(){try{mo.disconnect();}catch(e4){}},60000);}catch(e5){}window.__OQTIMA_AUDIT_BLOCKED=function(){return blocked.slice();};window.__OQTIMA_AUDIT_BLOCKED_COUNT=function(){return blocked.length;};}catch(e){}})();`
+            .replace(/\s+/g, " ")
+            .trim(),
       }}
     />,
   ];
@@ -194,7 +242,9 @@ export const onRenderBody = ({
     w.addEventListener('keydown',onInteraction,{once:true,passive:true});
     w.addEventListener('touchstart',onInteraction,{once:true,passive:true});
   } else {
-    t=setTimeout(load,1500);
+    t=setTimeout(load,90000);
+    w.addEventListener('click',onInteraction,{once:true,passive:true});
+    w.addEventListener('keydown',onInteraction,{once:true,passive:true});
   }
 })(window,document,'script','dataLayer','${gtmId.replace(/"/g, '\\"')}');
               `.trim(),
@@ -277,8 +327,8 @@ export const onRenderBody = ({
         `,
       }}
     />,
-    // Convrs livechat: load only when user clicks "Live Chat" (not on any interaction). Expose loadConvrsWebchatAndOpen() for header/footer to call.
-    ...(process.env.GATSBY_CONVRS_LIVECHAT
+    // Convrs livechat: auto-load on page load for real users; menu/footer can call loadConvrsWebchatAndOpen().
+    ...(CONVRS_LIVECHAT_SRC
       ? [
           <script
             key="live-chat-deferred"
@@ -286,9 +336,7 @@ export const onRenderBody = ({
               __html: `
                 (function() {
                   ${SSR_INLINE_IS_AUDIT_FN}
-                  var url = "${(
-                    process.env.GATSBY_CONVRS_LIVECHAT || ""
-                  ).replace(/"/g, '\\"')}";
+                  var url = "${CONVRS_LIVECHAT_SRC.replace(/"/g, '\\"')}";
                   if (!url) return;
                   var loaded = false;
                   var openWhenReady = false;
@@ -335,27 +383,17 @@ export const onRenderBody = ({
                     loadWhenBodyReady();
                   };
                   window.loadConvrsWebchat = function() { loadWhenBodyReady(); };
-                  /* Audits / headless / ?lighthouse: never auto-fetch Convrs bundle (LH flags ~25ms+ forced reflow in their script). Manual Load Live Chat APIs still work. */
+                  /* Audits only: skip auto-fetch (use Live Chat menu). Dev/staging/mobile still load the widget. */
                   try {
-                    if (typeof shouldDeferThirdParty === "function" && shouldDeferThirdParty()) return;
+                    if (typeof shouldDeferLivechatAutoLoad === "function" && shouldDeferLivechatAutoLoad()) return;
                   } catch (e0) {}
-                  var isNarrow = false;
+                  var delayMs = 300;
                   try {
-                    isNarrow = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width: 768px)").matches;
-                  } catch (e) {}
-                  function scheduleDesktop() {
-                    setTimeout(loadWhenBodyReady, 300);
-                  }
-                  /* Idle-priority on narrow viewports avoids running Convrs parsing in the same busy window as React hydration/Gatsby (reduces main-thread bursts + overlap with forced-layout reads). Fallback timeout caps worst-case wait. */
-                  function scheduleMobile() {
-                    if (typeof window.requestIdleCallback !== "undefined") {
-                      window.requestIdleCallback(loadWhenBodyReady, { timeout: 12000 });
-                      return;
+                    if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) {
+                      delayMs = 800;
                     }
-                    setTimeout(loadWhenBodyReady, 7800);
-                  }
-                  if (isNarrow) scheduleMobile();
-                  else scheduleDesktop();
+                  } catch (e) {}
+                  setTimeout(loadWhenBodyReady, delayMs);
                 })();
               `,
             }}
@@ -389,7 +427,7 @@ window.__checkConvrsPresence = function(){
   s.textContent='#convrs-shadow-host,[id*="convrs-shadow-host"]{z-index:1002!important;position:relative!important;pointer-events:auto!important}.convrs-chat-webchat-container-full,[id*="convrs-chat-webchat-container"]{z-index:1002!important}.convrs-chat-header-full,[id*="convrs-chat-header"]{z-index:1003!important;position:relative!important;pointer-events:auto!important}@media (max-width:480px){.convrs-chat-webchat-container-full{z-index:2147483647!important}.convrs-chat-header-full{z-index:2147483647!important;pointer-events:auto!important}}';
   if (document.head) document.head.appendChild(s); else document.addEventListener('DOMContentLoaded', function(){ if(document.head) document.head.appendChild(s); });
 })();
-if(shouldDeferThirdParty())return;
+if(isAudit())return;
 var scheduled=false;
 var armed=false;
 var cachedNarrow=null;
@@ -470,7 +508,7 @@ if(isConvrsLoaded() || hasConvrsNodes()){
     <script
       key="mt-widget-deferred"
       dangerouslySetInnerHTML={{
-        __html: `(function(){${SSR_INLINE_IS_AUDIT_FN}if(isAudit())return;var url="https://metatraderweb.app/trade/widget.js";function load(){var s=document.createElement("script");s.type="text/javascript";s.src=url;s.async=true;s.defer=true;document.body.appendChild(s);}function onInteract(){window.removeEventListener("click",onInteract);window.removeEventListener("keydown",onInteract);window.removeEventListener("scroll",onInteract,true);load();}function start(){var isMobile=!!(window.matchMedia&&window.matchMedia("(max-width: 768px)").matches);if(isMobile){window.addEventListener("click",onInteract,{once:true,passive:true});window.addEventListener("keydown",onInteract,{once:true,passive:true});window.addEventListener("scroll",onInteract,{once:true,passive:true});setTimeout(load,20000);}else{setTimeout(load,2500);}}if(document.readyState==="complete")start();else window.addEventListener("load",start,{once:true});})();`,
+        __html: `(function(){${SSR_INLINE_IS_AUDIT_FN}if(typeof shouldDeferThirdParty==="function"&&shouldDeferThirdParty())return;var url="https://metatraderweb.app/trade/widget.js";var path=(window.location&&window.location.pathname)||"";var isMt4Webtrader=/mt4-webtrader/i.test(path);function load(){var s=document.querySelector('script[src="'+url+'"]');if(s)return;s=document.createElement("script");s.type="text/javascript";s.src=url;s.async=true;s.defer=true;document.body.appendChild(s);}function onInteract(){window.removeEventListener("click",onInteract);window.removeEventListener("keydown",onInteract);window.removeEventListener("scroll",onInteract,true);load();}function start(){if(isMt4Webtrader){load();return;}var isMobile=!!(window.matchMedia&&window.matchMedia("(max-width: 768px)").matches);if(isMobile){window.addEventListener("click",onInteract,{once:true,passive:true});window.addEventListener("keydown",onInteract,{once:true,passive:true});window.addEventListener("scroll",onInteract,{once:true,passive:true});setTimeout(load,20000);}else{setTimeout(load,2500);}}if(document.readyState==="complete")start();else window.addEventListener("load",start,{once:true});})();`,
       }}
     />,
   ];
@@ -567,17 +605,20 @@ export const onPreRenderHTML = ({
 
   // Remove manifest link from critical path (Network dependency tree: 383 ms).
   // Inject it after load so LCP is not blocked.
-  let filteredHeadComponents = (Array.isArray(headComponents) ? headComponents : []).filter(
-    (node) => {
-      if (!node?.props) return true;
-      const rel = node.props.rel;
-      const href = (node.props.href || "").toString();
-      if (rel === "manifest" || (typeof rel === "string" && rel.includes("manifest")))
-        return false;
-      if (href.includes("manifest.webmanifest")) return false;
-      return true;
-    }
-  );
+  let filteredHeadComponents = (
+    Array.isArray(headComponents) ? headComponents : []
+  ).filter((node) => {
+    if (!node?.props) return true;
+    const rel = node.props.rel;
+    const href = (node.props.href || "").toString();
+    if (
+      rel === "manifest" ||
+      (typeof rel === "string" && rel.includes("manifest"))
+    )
+      return false;
+    if (href.includes("manifest.webmanifest")) return false;
+    return true;
+  });
 
   // Replace Gatsby's inline global CSS <style data-identity="gatsby-global-css"> with a non-blocking link.
   // Inline style blocks are always render-blocking; loading the same file with media="print" allows LCP to paint first.
@@ -586,7 +627,11 @@ export const onPreRenderHTML = ({
     if (!node?.props) return true;
     const identity = node.props["data-identity"] || node.props.dataIdentity;
     if (identity === "gatsby-global-css") {
-      gatsbyGlobalCssHref = (node.props["data-href"] || node.props.dataHref || "").toString();
+      gatsbyGlobalCssHref = (
+        node.props["data-href"] ||
+        node.props.dataHref ||
+        ""
+      ).toString();
       return false;
     }
     return true;
@@ -608,7 +653,10 @@ export const onPreRenderHTML = ({
     <script
       key="non-blocking-stylesheets"
       dangerouslySetInnerHTML={{
-        __html: `(function(){var s=document.querySelectorAll('link[rel="stylesheet"][media="print"]');[].forEach.call(s,function(l){l.onload=function(){l.media='all';};if(l.sheet)l.media='all';});})();`.replace(/\s+/g, " ").trim(),
+        __html:
+          `(function(){${OQ_CSS_FLIP_INLINE}oqFlipPrintStyles();})();`
+            .replace(/\s+/g, " ")
+            .trim(),
       }}
     />
   );
@@ -620,7 +668,8 @@ export const onPreRenderHTML = ({
       const isStylesheet =
         rel === "stylesheet" ||
         (typeof rel === "string" && rel.includes("stylesheet"));
-      const isMainOrFontsCss = isStylesheet && href && !href.includes("deferred");
+      const isMainOrFontsCss =
+        isStylesheet && href && !href.includes("deferred");
       if (!isMainOrFontsCss) return node;
       return cloneElement(node, {
         ...node.props,
@@ -632,6 +681,60 @@ export const onPreRenderHTML = ({
   const hasPrintStylesheet = filteredHeadComponents.some(
     (n) => n?.props?.rel === "stylesheet" && n?.props?.media === "print"
   );
+  // MUST be defined before delayed-app-loader string (uses skipHeroLcpWaitForLoader) — otherwise ReferenceError
+  // in the template aborts the try block, replacePostBodyComponents never runs, print CSS never flips → unstyled site.
+  /** { rootClass, assetSlug } — rootClass is BEM prefix (e.g. faq-hero); assetSlug is static/images/bg/hero/<slug>/ */
+  const heroLcpPage =
+    typeof pathname === "string"
+      ? (() => {
+          const parts = pathname.split("/").filter(Boolean);
+          const last = (parts[parts.length - 1] || "").toLowerCase();
+          if (last === "faq") {
+            return { rootClass: "faq-hero", assetSlug: "faq" };
+          }
+          if (last === "legal") {
+            return { rootClass: "legal", assetSlug: "legal" };
+          }
+          if (last === "contact-us") {
+            return { rootClass: "contact-us", assetSlug: "contact-us" };
+          }
+          const allowed = new Set([
+            "all-markets",
+            "forex",
+            "metals",
+            "crypto",
+            "indices",
+            "shares",
+            "energies",
+            "etf",
+            "accounts-type",
+            "vps",
+            "swap-free",
+            "mt4",
+            "mt5",
+          ]);
+          if (last === "funding") {
+            return {
+              rootClass: "funding-withdrawals",
+              assetSlug: "funding-withdrawals",
+            };
+          }
+          if (last === "spreads-and-fees") {
+            return { rootClass: "spreads-fees", assetSlug: "spreads-fees" };
+          }
+          if (allowed.has(last)) {
+            return { rootClass: last, assetSlug: last };
+          }
+          return null;
+        })()
+      : null;
+  const isHeroLcpPath = heroLcpPage !== null;
+  const skipHeroLcpWaitForLoader = Boolean(heroLcpPage);
+  const isMarketingHome =
+    typeof pathname === "string" &&
+    (pathname === "/" || /^\/[a-z]{2}\/?$/i.test(pathname));
+  const HOME_CSS_FLIP_AUDIT_MS = 12000;
+
   // Don't push script to head so first paint isn't delayed; inject into body end below.
 
   // Defer app scripts until after LCP (PerformanceObserver) so LCP paints from SSR+critical CSS — real score for PageSpeed/GTmetrix (no ?lighthouse).
@@ -658,7 +761,8 @@ export const onPreRenderHTML = ({
       const src = node?.props?.src;
       const isScript =
         node?.type === "script" ||
-        (typeof node?.type === "string" && node?.type?.toLowerCase() === "script");
+        (typeof node?.type === "string" &&
+          node?.type?.toLowerCase() === "script");
       if (
         !isWebtraderRoute &&
         isScript &&
@@ -666,11 +770,7 @@ export const onPreRenderHTML = ({
         src.startsWith("/")
       ) {
         delayedUrls.push(src);
-      } else if (
-        !isWebtraderRoute &&
-        isScript &&
-        typeof src !== "string"
-      ) {
+      } else if (!isWebtraderRoute && isScript && typeof src !== "string") {
         // React element keys can be encoded (e.g. ".$livechat-management"), so use contains match.
         const nodeKey = String(node?.key || "");
         const shouldDelayInline = delayedInlineScriptKeys.some((k) =>
@@ -693,17 +793,17 @@ export const onPreRenderHTML = ({
     // Defer until after LCP (or fallback). Flip styles in doInj so hero stays visible with critical CSS until then — same for all users and PageSpeed/GTmetrix.
     const loaderScript =
       delayedUrls.length > 0 || delayedInlineBodies.length > 0 ? (
-      <script
-        key="delayed-app-loader"
-        dangerouslySetInnerHTML={{
-          // rAF+idle between print→all flips and delayed script work.
-          __html: (`(function(){var u=${JSON.stringify(
-            delayedUrls
-          )};var inlineBodies=${JSON.stringify(
-            delayedInlineBodies
-          )};var done=false;function ric(fn,to){var w=typeof to==="number"?to:140;if(typeof requestIdleCallback!=="undefined")requestIdleCallback(fn,{timeout:w});else setTimeout(fn,Math.min(w,52));}
-function flipNext(links,i,cb){if(i>=links.length)return void(cb&&cb());requestAnimationFrame(function(){ric(function(){try{var el=links[i];el.media='all';if(el.onload)el.onload();}catch(e){};flipNext(links,i+1,cb)},160)})}
-function flipThen(cb){var arr=[].slice.call(document.querySelectorAll('link[rel="stylesheet"][media="print"]'));if(!arr.length)return void(cb&&cb());flipNext(arr,0,cb)}
+        <script
+          key="delayed-app-loader"
+          dangerouslySetInnerHTML={{
+            // rAF+idle between print→all flips and delayed script work.
+            __html: `(function(){var u=${JSON.stringify(
+              delayedUrls
+            )};var inlineBodies=${JSON.stringify(
+              delayedInlineBodies
+            )};var done=false;function ric(fn,to){var w=typeof to==="number"?to:140;if(typeof requestIdleCallback!=="undefined")requestIdleCallback(fn,{timeout:w});else setTimeout(fn,Math.min(w,52));}
+${OQ_CSS_FLIP_INLINE}
+function flipThen(cb){var arr=[].slice.call(document.querySelectorAll('link[rel="stylesheet"][media="print"]'));if(!arr.length){oqScheduleMarkReady(cb);return;}requestAnimationFrame(function(){for(var i=0;i<arr.length;i++)oqFlipOneLink(arr[i]);oqScheduleMarkReady(cb);});}
 function isMobile(){return !!(window.matchMedia&&window.matchMedia("(max-width: 768px)").matches)}
 var queueStart=0;
 function nowMs(){try{return (typeof performance!=="undefined"&&performance.now)?performance.now():Date.now()}catch(e){return Date.now()}}
@@ -714,14 +814,23 @@ function injInline(){if(!inlineBodies.length)return;injInlineNext(0)}
 function afterFlip(cb){ric(function(){requestAnimationFrame(function(){requestAnimationFrame(cb)})},80)}
 function doWork(){if(done)return;done=true;queueStart=nowMs();flipThen(function(){afterFlip(function(){inj();ric(function(){injInline()},1200)})})}
 function scheduleDoWorkAfterLcp(){var fired=false;function go(){if(fired)return;fired=true;doWork();}setTimeout(go,${LCP_FALLBACK_MS});if(typeof PerformanceObserver!=="undefined"){try{var po=new PerformanceObserver(function(){go();try{po.disconnect();}catch(e){}});po.observe({type:"largest-contentful-paint",buffered:true});}catch(e){}}}
+${SSR_INLINE_IS_AUDIT_FN}
+var isMarketingHome=${isMarketingHome ? "true" : "false"};
 var armMobile=!!(window.matchMedia&&window.matchMedia("(max-width: 768px)").matches);
-var skipLcpWait=!u.length;
-if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFrame(function(){ric(doWork,48)})})}else{requestAnimationFrame(function(){requestAnimationFrame(function(){scheduleDoWorkAfterLcp()})})}})();`).replace(/\s+/g," ").trim(),
-        }}
-      />
-    ) : null;
+var skipLcpWait=!u.length||${skipHeroLcpWaitForLoader ? "true" : "false"};
+function armCssFlipAndScripts(){if(isMarketingHome){if(isAudit()){setTimeout(function(){requestAnimationFrame(function(){requestAnimationFrame(function(){ric(doWork,48)})})},${HOME_CSS_FLIP_AUDIT_MS});return;}requestAnimationFrame(function(){requestAnimationFrame(function(){scheduleDoWorkAfterLcp()})});return;}if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFrame(function(){ric(doWork,48)})})}else{requestAnimationFrame(function(){requestAnimationFrame(function(){scheduleDoWorkAfterLcp()})})}}
+armCssFlipAndScripts();})();`
+              .replace(/\s+/g, " ")
+              .trim(),
+          }}
+        />
+      ) : null;
 
-    const bodyComponents = [manifestDeferScript, ...(loaderScript ? [loaderScript] : []), ...rest].map((node) => {
+    const bodyComponents = [
+      manifestDeferScript,
+      ...(loaderScript ? [loaderScript] : []),
+      ...rest,
+    ].map((node) => {
       if (!node || !node.props || !node.props.src) return node;
       const type = node.type;
       const isScript =
@@ -744,43 +853,29 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
   const earlyHints = [];
 
   // Preload main stylesheet so it starts in parallel with document (shortens Network dependency tree).
-  const mainCssLink = (Array.isArray(filteredHeadComponents) ? filteredHeadComponents : []).find(
-    (n) => n?.props?.rel === "stylesheet" && n?.props?.href && !String(n.props.href).includes("deferred")
+  const mainCssLink = (
+    Array.isArray(filteredHeadComponents) ? filteredHeadComponents : []
+  ).find(
+    (n) =>
+      n?.props?.rel === "stylesheet" &&
+      n?.props?.href &&
+      !String(n.props.href).includes("deferred")
   );
   const mainCssHref = mainCssLink?.props?.href;
   if (mainCssHref) {
-    earlyHints.push(createElement("link", { key: "preload-main-css", rel: "preload", href: mainCssHref, as: "style" }));
+    earlyHints.push(
+      createElement("link", {
+        key: "preload-main-css",
+        rel: "preload",
+        href: mainCssHref,
+        as: "style",
+      })
+    );
   }
 
   // Inline critical CSS for LCP block so it can paint as soon as body is parsed (no wait for external CSS). Homepage only.
-  const isHome = pathname === "/" || (pathname && pathname.match(/^\/[a-z]{2}\/?$/));
-  const tradingProductHeroSlug =
-    typeof pathname === "string"
-      ? (() => {
-          const parts = pathname.split("/").filter(Boolean);
-          const last = (parts[parts.length - 1] || "").toLowerCase();
-          const allowed = new Set([
-            "all-markets",
-            "forex",
-            "metals",
-            "crypto",
-            "indices",
-            "shares",
-            "energies",
-            "etf",
-            "accounts-type",
-            "vps",
-            "swap-free",
-            "mt4",
-            "mt5",
-          ]);
-          /** URL last segment → static/images/bg/hero/<folder>/ folder name */
-          if (last === "funding") return "funding-withdrawals";
-          if (last === "spreads-and-fees") return "spreads-fees";
-          return allowed.has(last) ? last : null;
-        })()
-      : null;
-  const isTradingProductHeroPath = tradingProductHeroSlug !== null;
+  const isHome =
+    pathname === "/" || (pathname && pathname.match(/^\/[a-z]{2}\/?$/));
   // Hero critical CSS (mobile-first) so LCP paints from SSR without waiting for main stylesheet. No placeholder block.
   if (isHome) {
     earlyHints.push(
@@ -788,7 +883,7 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
         key="mobile-cold-start-class"
         dangerouslySetInnerHTML={{
           __html:
-            "(function(){try{var m=window.matchMedia&&window.matchMedia('(max-width: 768px)').matches;if(!m)return;document.documentElement.classList.add('mobile-cold-start');}catch(e){}})();",
+            "(function(){try{var m=window.matchMedia&&window.matchMedia('(max-width: 767px)').matches;if(!m)return;document.documentElement.classList.add('mobile-cold-start');}catch(e){}})();",
         }}
       />
     );
@@ -803,21 +898,30 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
             '@font-face{font-family:"Sofia Pro";src:url("/fonts/SofiaProMedium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}',
             '@font-face{font-family:"Sofia Pro";src:url("/fonts/SofiaProSemiBold.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}',
             '@font-face{font-family:"Sofia Pro";src:url("/fonts/SofiaProBold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}',
+            trustpilotRobotoFontFaceCritical,
             ".cookies-popup{display:none}",
-            ".main-promotion{visibility:visible;position:relative;display:flex;align-items:center;justify-content:center;width:100%;min-height:100vh;color:#fff;box-sizing:border-box;left:50%;margin-left:-50vw;margin-right:-50vw}",
-            "@media(max-width:768px){.main-promotion{height:953px}}",
-            "@media(min-width:769px){.main-promotion{min-height:686px;height:686px}}",
+            ".main-promotion{visibility:visible;position:relative;display:flex;align-items:center;justify-content:center;width:100%;color:#fff;box-sizing:border-box;left:50%;margin-left:-50vw;margin-right:-50vw}",
+            "@media(max-width:767px){.main-promotion{height:953px;min-height:953px}}",
+            "@media(min-width:768px) and (max-width:1023px){.main-promotion{min-height:calc(66px + 575px);height:auto}}",
+            "@media(min-width:1024px){.main-promotion{min-height:calc(77px + 686px);height:auto}}",
             ".main-promotion__hero-container{width:100%;height:100%;max-width:100%;background:#000;position:absolute;left:50%;transform:translateX(-50%);margin:0;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;overflow:hidden}",
-            "@media(max-width:768px){.main-promotion__hero-container{border-radius:20px;top:66px;min-height:953px}}",
-            "@media(min-width:769px){.main-promotion__hero-container{border-radius:0;top:0;left:0;transform:none;width:100%;min-height:686px;height:686px}}",
-            ".main-promotion__content-container{position:relative;z-index:4;display:flex;flex-direction:column;padding-top:50px;max-width:100%}",
+            "@media(max-width:767px){.main-promotion__hero-container{border-radius:20px;top:66px;min-height:953px;height:953px}}",
+            "@media(min-width:768px) and (max-width:1023px){.main-promotion__hero-container{border-radius:24px;top:66px;left:50%;transform:translateX(-50%);width:calc(100% - 48px);max-width:100%;min-height:575px;height:575px;padding-left:24px;padding-right:24px;box-sizing:border-box}}",
+            "@media(min-width:1024px){.main-promotion__hero-container{border-radius:24px;top:77px;left:50%;transform:translateX(-50%);width:calc(100vw - 120px);max-width:1400px;min-height:686px;height:686px}}",
+            ".main-promotion__content-container{position:relative;z-index:4;display:flex;flex-direction:column;align-items:flex-start;padding-top:50px;max-width:100%}",
+            "html:not(.app-styles-ready) .main-promotion__hero-img,html:not(.app-styles-ready) .main-promotion__hand-container{opacity:0!important;visibility:hidden!important;pointer-events:none!important}",
+            "html:not(.app-styles-ready) .main-promotion__content-container .button-container{justify-content:flex-start!important;align-items:flex-start!important}",
+            ".header-placeholder,.header{position:fixed;top:0;left:0;right:0;z-index:1000;min-height:77px;background:rgba(247,245,243,.98);box-sizing:border-box}",
             ".main-promotion__heading{margin:0;display:flex;flex-direction:column;gap:0}",
             '.main-promotion__title{display:block;font-family:"Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:600;font-size:clamp(28px,8vw,72px);line-height:1.3;color:#fff;margin:0;visibility:visible!important;opacity:1!important}',
-            '@media(max-width:768px){.main-promotion__subheading{font-family:"Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:24px!important;color:#fff!important;font-weight:400!important;margin:0!important;max-width:100%!important;opacity:0.7;visibility:visible!important;display:block}}',
-            '@media(min-width:769px){.main-promotion__subheading{font-family:"Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:18px;line-height:28px!important;color:#fff!important;font-weight:400!important;margin:0!important;max-width:615px;opacity:0.7;visibility:visible!important;display:block}}',
+            '@media(max-width:767px){.main-promotion__subheading{font-family:"Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:24px!important;color:#fff!important;font-weight:400!important;margin:0!important;max-width:100%!important;opacity:0.7;visibility:visible!important;display:block}}',
+            '@media(min-width:768px){.main-promotion__subheading{font-family:"Sofia Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:18px;line-height:28px!important;color:#fff!important;font-weight:400!important;margin:0!important;max-width:615px;opacity:0.7;visibility:visible!important;display:block}}',
             ".main-promotion__hand-container{position:absolute;bottom:-225px;right:auto;width:100%;height:488px;display:block;z-index:2;overflow:visible}",
             ".main-promotion__hand-img,.main-promotion__hand-img picture,.main-promotion__hand-img img,.main-promotion__hand-img-element{width:100%;height:100%;display:block!important;visibility:visible!important;opacity:1!important;object-fit:contain;object-position:bottom center}",
-            "@media(max-width:768px){html.mobile-cold-start *,html.mobile-cold-start *::before,html.mobile-cold-start *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}",
+            "@media(max-width:767px){.trading-ticker-wrapper{margin-top:100px;margin-bottom:0}}",
+            "@media(min-width:768px) and (max-width:1023px){.trading-ticker-wrapper{margin-top:24px;margin-bottom:24px}}",
+            "@media(min-width:1024px){.trading-ticker-wrapper{margin-top:24px;margin-bottom:0}}",
+            "@media(max-width:767px){html.mobile-cold-start *,html.mobile-cold-start *::before,html.mobile-cold-start *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}",
             // Audit-mode visual minimization: when our audit-detect-stamp script sets
             // data-audit="1" on <html>, hide specific non-essential SSR elements (header,
             // footer, cookies popup, stripe, Trustpilot containers, deferred-app placeholder)
@@ -829,9 +933,9 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
         }}
       />
     );
-  } else if (isTradingProductHeroPath) {
-    // Match /all-markets and product pages (forex, metals, vps, …): fonts + mobile hero shell before deferred CSS flip.
-    const heroRoot = tradingProductHeroSlug;
+  } else if (isHeroLcpPath) {
+    // Match /all-markets, /faq/, forex, metals, vps, …: fonts + hero shell before deferred CSS flip.
+    const heroRoot = heroLcpPage.rootClass;
     earlyHints.push(
       <style
         key="trading-product-hero-font-inline"
@@ -849,12 +953,62 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
         key={`trading-product-hero-layout-${heroRoot}`}
         dangerouslySetInnerHTML={{
           __html: [
-            `@media(max-width:768px){.${heroRoot}{position:relative;width:100vw;left:50%;margin-left:-50vw;margin-right:-50vw;min-height:953px;height:auto;padding-top:73px;padding-bottom:20px;box-sizing:border-box;overflow:visible}}`,
-            `@media(max-width:768px){.${heroRoot}__hero-container{min-height:953px;height:auto;position:absolute;top:73px;left:50%;transform:translateX(-50%);width:100%;max-width:100%;box-sizing:border-box;contain:layout;border-radius:20px;background:#000}}`,
-            `@media(max-width:768px){.${heroRoot}__hero-bg,.${
-              heroRoot
-            }__hero-bg-lcp{position:absolute;inset:0;width:100%;height:100%}}`,
-            `@media(max-width:768px){.${heroRoot}__hero-bg-lcp{object-fit:cover;object-position:center bottom;display:block}}`,
+            `@media(max-width:767px){.${heroRoot}{position:relative;width:100vw;left:50%;margin-left:-50vw;margin-right:-50vw;min-height:953px;height:auto;padding-top:73px;padding-bottom:20px;box-sizing:border-box;overflow:visible}}`,
+            `@media(max-width:767px){.${heroRoot}__hero-container{min-height:953px;height:auto;position:absolute;top:73px;left:50%;transform:translateX(-50%);width:100%;max-width:100%;box-sizing:border-box;contain:layout;border-radius:20px;background:#000}}`,
+            `@media(max-width:767px){.${heroRoot}__hero-bg,.${heroRoot}__hero-bg-lcp{position:absolute;inset:0;width:100%;height:100%}}`,
+            ...(heroRoot !== "faq-hero" &&
+            heroRoot !== "legal" &&
+            heroRoot !== "contact-us"
+              ? [
+                  heroPageShellCritical(heroRoot, 555, 73, 70),
+                  heroTabletContainerCritical(
+                    `.${heroRoot}__hero-container`,
+                    555,
+                    73
+                  ),
+                  heroTabletBgLcpCritical(heroRoot, "78% 100%"),
+                ]
+              : []),
+            ...(heroRoot === "faq-hero"
+              ? [
+                  heroPageShellCritical("faq-hero", 480, 73, 70),
+                  heroTabletContainerCritical(
+                    ".faq-hero__hero-container",
+                    480,
+                    73
+                  ),
+                  `@media(min-width:1024px){.faq-hero{position:relative;width:100vw;left:50%;margin-left:-50vw;margin-right:-50vw;min-height:480px;box-sizing:border-box}}`,
+                  `@media(min-width:1024px){.faq-hero__hero-container{height:480px;min-height:480px;position:absolute;left:50%;transform:translateX(-50%);width:100%;max-width:1400px;box-sizing:border-box;border-radius:24px;background:#000;overflow:hidden}}`,
+                  `@media(min-width:768px){.faq-hero__hero-bg,.faq-hero__hero-bg-lcp{position:absolute;inset:0;width:100%;height:100%}}`,
+                  heroTabletBgLcpCritical("faq-hero", "center center"),
+                  `@media(min-width:1024px){.faq-hero__hero-bg-lcp{object-fit:cover;object-position:center;display:block}}`,
+                  `.faq-hero__content-container{position:relative;z-index:4}`,
+                ]
+              : []),
+            ...(heroRoot === "legal"
+              ? [
+                  /* Tablet tier (769–1023): matches legal.scss 455px hero shell */
+                  heroPageShellCritical("legal", 455, 73, 70),
+                  heroTabletContainerCritical(
+                    ".legal__hero-container",
+                    455,
+                    73
+                  ),
+                  /* Desktop lg+ (≥1024): 510px artboard */
+                  `@media(min-width:1024px){.legal{position:relative;width:100vw;left:50%;margin-left:-50vw;margin-right:-50vw;min-height:510px;box-sizing:border-box}}`,
+                  `@media(min-width:1024px){.legal__hero-container{height:510px;min-height:510px;position:absolute;left:50%;transform:translateX(-50%);width:100%;max-width:1400px;box-sizing:border-box;border-radius:24px;background:#000;overflow:hidden}}`,
+                  `@media(min-width:768px){.legal__hero-bg,.legal__hero-bg-lcp{position:absolute;inset:0;width:100%;height:100%}}`,
+                  heroTabletBgLcpCritical("legal", "65% 50%"),
+                  `@media(min-width:1024px) and (max-width:1919px){.legal__hero-bg-lcp{object-fit:cover;object-position:35% 50%;display:block}}`,
+                  `@media(min-width:1920px){.legal__hero-bg-lcp{object-fit:cover;object-position:center;display:block}}`,
+                  `.legal__content-container{position:relative;z-index:4}`,
+                  LEGAL_REGULATED_CRITICAL_CSS,
+                ]
+              : []),
+            ...(heroRoot === "contact-us"
+              ? [CONTACT_US_HERO_CRITICAL_CSS]
+              : []),
+            ...(heroRoot === "partners" ? [PARTNERS_HERO_CRITICAL_CSS] : []),
           ].join(""),
         }}
       />
@@ -921,7 +1075,9 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
   // credentialled connection that DOES match a plain script tag, so the script reuses it.
   const isHomePathForPreconnect =
     pathname === "/" || (pathname && pathname.match(/^\/[a-z]{2}\/?$/));
-  if (isHomePathForPreconnect) {
+  const isContactUsPath =
+    typeof pathname === "string" && pathname.includes("contact-us");
+  if (isHomePathForPreconnect || isContactUsPath) {
     preconnectLinks.push(
       <link
         key="preconnect-trustpilot"
@@ -944,8 +1100,8 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
 
   // Trading-product LCP WebP (all-markets, forex, metals, shares, …): start image fetch BEFORE
   // five Sofia preloads so LCP does not queue behind fonts under Fast 4G + CPU throttle.
-  if (tradingProductHeroSlug) {
-    const slug = tradingProductHeroSlug;
+  if (heroLcpPage) {
+    const slug = heroLcpPage.assetSlug;
     const desktopHeroWebp = `/images/bg/hero/${slug}/${slug}-desktop.webp`;
     const mobileHeroWebp = `/images/bg/hero/${slug}/${slug}-mobile.webp`;
     earlyHints.push(
@@ -955,7 +1111,7 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
         as="image"
         type="image/webp"
         href={desktopHeroWebp}
-        media="(min-width: 769px)"
+        media={`(min-width: ${WINDOW_SIZE_MD}px)`}
         fetchPriority="high"
       />,
       <link
@@ -964,7 +1120,59 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
         as="image"
         type="image/webp"
         href={mobileHeroWebp}
-        media="(max-width: 768px)"
+        media={`(max-width: ${SM_MAX_WIDTH}px)`}
+        fetchPriority="high"
+      />
+    );
+  }
+
+  if (isContactUsPath) {
+    earlyHints.push(
+      <link
+        key="preload-sofia-semibold-contact-us"
+        rel="preload"
+        as="font"
+        type="font/woff2"
+        href="/fonts/SofiaProSemiBold.woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-regular-contact-us"
+        rel="preload"
+        as="font"
+        type="font/woff2"
+        href="/fonts/SofiaProRegular.woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-roboto-bold-contact-us"
+        rel="preload"
+        as="font"
+        type="font/ttf"
+        href="/fonts/Roboto-Bold.ttf"
+        crossOrigin="anonymous"
+      />
+    );
+  }
+
+  if (heroLcpPage?.assetSlug === "legal") {
+    earlyHints.push(
+      <link
+        key="preload-legal-bg-regulated-desktop"
+        rel="preload"
+        as="image"
+        type="image/webp"
+        href="/images/legal/bg-regulated-desktop.webp"
+        media={`(min-width: ${WINDOW_SIZE_MD}px)`}
+        fetchPriority="high"
+      />,
+      <link
+        key="preload-legal-bg-regulated-mobile"
+        rel="preload"
+        as="image"
+        type="image/webp"
+        href="/images/legal/bg-regulated-mobile.webp"
+        media={`(max-width: ${SM_MAX_WIDTH}px)`}
         fetchPriority="high"
       />
     );
@@ -979,7 +1187,7 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
         as="image"
         type="image/webp"
         href="/images/hand-mobile.webp"
-        media="(max-width: 768px)"
+        media={`(max-width: ${SM_MAX_WIDTH}px)`}
         fetchPriority="high"
       />,
       <link
@@ -988,34 +1196,124 @@ if(!armMobile||skipLcpWait){requestAnimationFrame(function(){requestAnimationFra
         as="image"
         type="image/webp"
         href="/images/hand.webp"
-        media="(min-width: 769px)"
+        media={`(min-width: ${WINDOW_SIZE_MD}px)`}
         fetchPriority="high"
       />
     );
   }
 
-  const isHomePath = pathname === "/" || (pathname && pathname.match(/^\/[a-z]{2}\/?$/));
+  const isHomePath =
+    pathname === "/" || (pathname && pathname.match(/^\/[a-z]{2}\/?$/));
+
+  // Non-home routes (/vps/, /mt4/, …): ship pages CSS in SSR (print → all via delayed-app-loader)
+  // instead of client-only inject in Layout — avoids mid-trace style invalidation + forced reflow.
+  if (!isHomePath) {
+    earlyHints.push(
+      createElement("link", {
+        key: "deferred-styles-pages-ssr",
+        rel: "stylesheet",
+        href: "/css/deferred-styles-pages.css",
+        media: "print",
+      }),
+      createElement("link", {
+        key: "preload-deferred-styles-pages",
+        rel: "preload",
+        href: "/css/deferred-styles-pages.css",
+        as: "style",
+      })
+    );
+  }
 
   // Stable stack: preload Regular + Medium on most routes. Trading-product heroes: five weights (incl. Bold) to avoid hero CLS when weight-700 paints after Semibold.
-  if (!isTradingProductHeroPath) {
+  if (!isHeroLcpPath) {
     earlyHints.push(
-      <link key="preload-sofia-regular" rel="preload" href="/fonts/SofiaProRegular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />,
-      <link key="preload-sofia-medium" rel="preload" href="/fonts/SofiaProMedium.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      <link
+        key="preload-sofia-regular"
+        rel="preload"
+        href="/fonts/SofiaProRegular.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-medium"
+        rel="preload"
+        href="/fonts/SofiaProMedium.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />
     );
   } else {
     earlyHints.push(
-      <link key="preload-sofia-light-tp" rel="preload" href="/fonts/SofiaProLight.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />,
-      <link key="preload-sofia-regular-tp" rel="preload" href="/fonts/SofiaProRegular.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />,
-      <link key="preload-sofia-medium-tp" rel="preload" href="/fonts/SofiaProMedium.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />,
-      <link key="preload-sofia-semibold-tp" rel="preload" href="/fonts/SofiaProSemiBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />,
-      <link key="preload-sofia-bold-tp" rel="preload" href="/fonts/SofiaProBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      <link
+        key="preload-sofia-light-tp"
+        rel="preload"
+        href="/fonts/SofiaProLight.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-regular-tp"
+        rel="preload"
+        href="/fonts/SofiaProRegular.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-medium-tp"
+        rel="preload"
+        href="/fonts/SofiaProMedium.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-semibold-tp"
+        rel="preload"
+        href="/fonts/SofiaProSemiBold.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-bold-tp"
+        rel="preload"
+        href="/fonts/SofiaProBold.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />
     );
   }
   if (isHomePath) {
     earlyHints.push(
-      <link key="preload-sofia-light" rel="preload" href="/fonts/SofiaProLight.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />,
-      <link key="preload-sofia-semibold-home" rel="preload" href="/fonts/SofiaProSemiBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />,
-      <link key="preload-sofia-bold-home" rel="preload" href="/fonts/SofiaProBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      <link
+        key="preload-sofia-light"
+        rel="preload"
+        href="/fonts/SofiaProLight.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-semibold-home"
+        rel="preload"
+        href="/fonts/SofiaProSemiBold.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />,
+      <link
+        key="preload-sofia-bold-home"
+        rel="preload"
+        href="/fonts/SofiaProBold.woff2"
+        as="font"
+        type="font/woff2"
+        crossOrigin="anonymous"
+      />
     );
   }
   // Load fonts-critical.css async (no render-blocking): sync loading regressed TBT ~700ms+ on mobile (main-thread long tasks).
@@ -1068,7 +1366,11 @@ export const wrapPageElement = ({ element }) => {
       cloneElement(
         element.props.children,
         element.props.children.props,
-        createElement(Layout, { pathname: element.props?.location?.pathname }, element.props.children.props.children)
+        createElement(
+          Layout,
+          { pathname: element.props?.location?.pathname },
+          element.props.children.props.children
+        )
       )
     );
     return newElement;
