@@ -1,21 +1,27 @@
+const path = require("path");
+require("dotenv").config({ path: path.resolve(__dirname, ".env") });
 require("dotenv").config({
-  path: `.env.${process.env.NODE_ENV}`,
+  path: path.resolve(__dirname, `.env.${process.env.NODE_ENV}`),
 });
+if (!process.env.GATSBY_CONVRS_LIVECHAT) {
+  require("dotenv").config({
+    path: path.resolve(__dirname, ".env.example"),
+  });
+}
 
 const languages = require(`${__dirname}/src/locales/language.config`);
-const {
-  processLanguagesForConfig,
-} = require(`${__dirname}/src/locales/processLanguages`);
+const { processLanguagesForConfig } = require(
+  `${__dirname}/src/locales/processLanguages`,
+);
 
 const indexedLocaleData = processLanguagesForConfig(languages.uniqueList);
-exports.onRenderBody = ({ setHtmlAttributes }) => {
-  setHtmlAttributes({ lang: languages.list.id });
-};
+const siteUrl =
+  (process.env.GATSBY_SITE_URL || "").trim() || "https://www.yourdomain.tld";
 
 module.exports = {
   siteMetadata: {
     title: `website`,
-    siteUrl: `https://www.yourdomain.tld`,
+    siteUrl,
     indexedLocaleData,
   },
   // Optimize query performance
@@ -51,22 +57,7 @@ module.exports = {
         path: `${__dirname}/src/locales/`,
       },
     },
-    ...(process.env.GATSBY_GOOGLE_TAG_MANAGER
-      ? [
-          {
-            resolve: "gatsby-plugin-google-tagmanager",
-            options: {
-              id: process.env.GATSBY_GOOGLE_TAG_MANAGER,
-              defaultDataLayer: { platform: "gatsby" },
-              // Enable GTM in development for testing
-              includeInDevelopment:
-                process.env.GATSBY_ENABLE_GTM_DEV === "true",
-              // Route change event name
-              routeChangeEventName: "gatsby-route-change",
-            },
-          },
-        ]
-      : []),
+    // GTM loaded via deferred script in gatsby-ssr (10s after load) for Lighthouse/TBT; not using plugin
     {
       resolve: "gatsby-plugin-react-i18next",
       options: {
