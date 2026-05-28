@@ -15,11 +15,13 @@ const { processLanguagesForConfig } = require(
 );
 
 const indexedLocaleData = processLanguagesForConfig(languages.uniqueList);
+const siteUrl =
+  (process.env.GATSBY_SITE_URL || "").trim() || "https://www.yourdomain.tld";
 
 module.exports = {
   siteMetadata: {
     title: `website`,
-    siteUrl: `https://www.yourdomain.tld`,
+    siteUrl,
     indexedLocaleData,
   },
   // Optimize query performance
