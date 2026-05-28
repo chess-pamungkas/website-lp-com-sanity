@@ -19,6 +19,12 @@
   }
 }
 
+@mixin tablet-only {
+  @media screen and (min-width: $md) and (max-width: $max-lg) {
+    @content;
+  }
+}
+
 @mixin desktop-lg {
   @media screen and (min-width: $lg) {
     @content;
