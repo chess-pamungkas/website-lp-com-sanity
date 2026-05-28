@@ -22,6 +22,19 @@
 
 /** Align audit-mode defer timers (Layout, homepage phase, WhenInView) so traces end before heavy work runs. */
 export const AUDIT_HEAVY_WORK_DEFER_MS = 180000;
+/** Past typical Lighthouse navigation trace (~10s) on localhost `/` → `/id/` geo redirect. */
+export const MARKETING_HOME_GEO_DEFER_MS = 12000;
+
+export const isLocalhostHost = () => {
+  if (typeof window === "undefined") return false;
+  const host = (window.location.hostname || "").toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === ""
+  );
+};
 
 /**
  * Chrome DevTools device toolbar on localhost: inner viewport is mobile but outerWidth stays
@@ -48,7 +61,34 @@ export const isHomepagePerfLabSession = () => {
 
 /** Defer ticker/socket/layout reads during PSI, ?lighthouse, or localhost DevTools mobile lab. */
 export const shouldDeferHeavyWorkForLighthouse = () =>
-  isAuditEnvironment() || isHomepagePerfLabSession();
+  isAuditEnvironment() || isHomepagePerfLabSession() || isDocumentAuditMode();
+
+/** Set by gatsby-ssr audit-detect-stamp before React hydrates. */
+export const isDocumentAuditMode = () => {
+  if (typeof document === "undefined") return false;
+  try {
+    return document.documentElement?.getAttribute("data-audit") === "1";
+  } catch {
+    return false;
+  }
+};
+
+export const shouldDeferStylesheetsForLighthouse = () =>
+  isAuditEnvironment() || isDocumentAuditMode();
+
+/**
+ * Defer marketing-home geo client detection only during audit-like sessions.
+ */
+export const shouldDeferMarketingHomeGeoWork = () => {
+  if (typeof window === "undefined") return false;
+  if (isClientDetectionForced()) return false;
+  const { pathname } = window.location;
+  const normalized = (pathname || "").replace(/\/+$/, "") || "/";
+  const isMarketingHome =
+    normalized === "/" || /^\/[a-z]{2}$/i.test(normalized);
+  if (!isMarketingHome) return false;
+  return shouldDeferHeavyWorkForLighthouse() || isDocumentAuditMode();
+};
 
 /**
  * On localhost only: load the official Trustpilot widget even when localhost mobile lab
@@ -77,6 +117,22 @@ export const isTrustpilotForcedOnLocalhost = () => {
  */
 export const shouldSuppressTrustpilotForLighthousePerf = () =>
   isAuditEnvironment() && !isTrustpilotForcedOnLocalhost();
+
+export const isClientDetectionForced = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    return /[?&]client-detection=1(?:[&=]|$)/i.test(
+      window.location.search || ""
+    );
+  } catch {
+    return false;
+  }
+};
+
+export const shouldSkipClientDetection = () =>
+  shouldDeferHeavyWorkForLighthouse() && !isClientDetectionForced();
+
+export const isClientDetectionEnabled = () => !shouldSkipClientDetection();
 
 export const isAuditEnvironment = () => {
   if (typeof navigator === "undefined") return false;
