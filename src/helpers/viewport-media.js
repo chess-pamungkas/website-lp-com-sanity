@@ -11,7 +11,7 @@ export const MOBILE_VIEWPORT_MQ = `(max-width: ${SM_MAX_WIDTH}px)`;
 /** Matches SCSS `@include tablet` (768px–1023px). */
 export const TABLET_VIEWPORT_MQ = `(min-width: ${WINDOW_SIZE_MD}px) and (max-width: ${MD_MAX_WIDTH}px)`;
 
-/** Hero <picture> / preload: mobile asset only <=767px (768px iPad = desktop art + tablet crop). */
+/** Hero <picture> / preload: mobile asset only ≤767px (768px iPad = desktop art + tablet crop). */
 export const HERO_ASSET_MOBILE_MQ = MOBILE_VIEWPORT_MQ;
 
 /** Hero <picture> / preload: desktop/tablet asset from 768px. */
