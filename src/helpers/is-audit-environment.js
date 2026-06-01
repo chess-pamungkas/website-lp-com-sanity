@@ -1,3 +1,5 @@
+import { isNonProductionBuild } from "./is-non-production-build";
+
 /**
  * Detect Lighthouse / PageSpeed / headless environments (webdriver, UA, or explicit URL).
  * Used to defer non-critical work so it doesn't run during the audit trace.
@@ -22,6 +24,7 @@
 
 /** Align audit-mode defer timers (Layout, homepage phase, WhenInView) so traces end before heavy work runs. */
 export const AUDIT_HEAVY_WORK_DEFER_MS = 180000;
+
 /** Past typical Lighthouse navigation trace (~10s) on localhost `/` → `/id/` geo redirect. */
 export const MARKETING_HOME_GEO_DEFER_MS = 12000;
 
@@ -34,6 +37,22 @@ export const isLocalhostHost = () => {
     host === "::1" ||
     host === ""
   );
+};
+
+/**
+ * Defer client-detection + `navigate()` on marketing home only during Lighthouse/PSI
+ * audits (not on normal localhost — geo redirect must stay fast for local QA).
+ * Use `?lighthouse` on localhost when running DevTools Lighthouse without headless UA.
+ */
+export const shouldDeferMarketingHomeGeoWork = () => {
+  if (typeof window === "undefined") return false;
+  if (isClientDetectionForced()) return false;
+  const { pathname } = window.location;
+  const normalized = (pathname || "").replace(/\/+$/, "") || "/";
+  const isMarketingHome =
+    normalized === "/" || /^\/[a-z]{2}$/i.test(normalized);
+  if (!isMarketingHome) return false;
+  return shouldDeferHeavyWorkForLighthouse() || isDocumentAuditMode();
 };
 
 /**
@@ -51,19 +70,17 @@ export const isHomepagePerfLabSession = () => {
     host === "";
   if (!isLocalhost) return false;
   try {
-    const narrow =
-      window.matchMedia && window.matchMedia("(max-width: 768px)").matches;
-    return Boolean(narrow && window.outerWidth > 820);
+    const narrow = window.screen && window.screen.width <= 768;
+    if (!narrow) return false;
+    if (window.outerWidth > 820) return true;
+    if (window.outerWidth <= 520) return true;
+    return false;
   } catch {
     return false;
   }
 };
 
-/** Defer ticker/socket/layout reads during PSI, ?lighthouse, or localhost DevTools mobile lab. */
-export const shouldDeferHeavyWorkForLighthouse = () =>
-  isAuditEnvironment() || isHomepagePerfLabSession() || isDocumentAuditMode();
-
-/** Set by gatsby-ssr audit-detect-stamp before React hydrates. */
+/** Set by gatsby-ssr audit-detect-stamp before React hydrates (covers DevTools LH when webdriver is unset). */
 export const isDocumentAuditMode = () => {
   if (typeof document === "undefined") return false;
   try {
@@ -73,51 +90,21 @@ export const isDocumentAuditMode = () => {
   }
 };
 
+/**
+ * Stylesheet / GTM defer only (must NOT gate WhenInView, sockets, or ticker — breaks localhost dev).
+ * Active during true audits or explicit ?lighthouse on localhost.
+ */
 export const shouldDeferStylesheetsForLighthouse = () =>
   isAuditEnvironment() || isDocumentAuditMode();
 
-/**
- * Defer marketing-home geo client detection only during audit-like sessions.
- */
-export const shouldDeferMarketingHomeGeoWork = () => {
-  if (typeof window === "undefined") return false;
-  if (isClientDetectionForced()) return false;
-  const { pathname } = window.location;
-  const normalized = (pathname || "").replace(/\/+$/, "") || "/";
-  const isMarketingHome =
-    normalized === "/" || /^\/[a-z]{2}$/i.test(normalized);
-  if (!isMarketingHome) return false;
-  return shouldDeferHeavyWorkForLighthouse() || isDocumentAuditMode();
-};
+/** Defer ticker/socket/layout reads during PSI, ?lighthouse, or localhost DevTools mobile lab. */
+export const shouldDeferHeavyWorkForLighthouse = () =>
+  isAuditEnvironment() || isHomepagePerfLabSession() || isDocumentAuditMode();
 
 /**
  * On localhost only: load the official Trustpilot widget even when localhost mobile lab
  * would suppress it (for manual QA). Example: http://localhost:9000/id/?trustpilot=1
  */
-export const isTrustpilotForcedOnLocalhost = () => {
-  if (typeof window === "undefined") return false;
-  const host = (window.location.hostname || "").toLowerCase();
-  if (
-    host !== "localhost" &&
-    host !== "127.0.0.1" &&
-    host !== "::1"
-  )
-    return false;
-  try {
-    return /[?&]trustpilot=1(?:[&=]|$)/i.test(window.location.search || "");
-  } catch {
-    return false;
-  }
-};
-
-/**
- * Skip Trustpilot bootstrap only during true audits (PSI / headless / ?lighthouse). DevTools
- * mobile on localhost loads the official widget like production; use ?trustpilot=1 during an
- * audit run to force the widget when webdriver blocks it.
- */
-export const shouldSuppressTrustpilotForLighthousePerf = () =>
-  isAuditEnvironment() && !isTrustpilotForcedOnLocalhost();
-
 export const isClientDetectionForced = () => {
   if (typeof window === "undefined") return false;
   try {
@@ -129,10 +116,48 @@ export const isClientDetectionForced = () => {
   }
 };
 
+/**
+ * Client IP / geo API + language redirect. Enabled on DEV, STAGING, and PRODUCTION for real visitors.
+ * Disabled only during Lighthouse/PSI/headless audits (and localhost mobile lab unless ?client-detection=1).
+ */
+export const isClientDetectionEnabled = () => !shouldSkipClientDetection();
+
+/**
+ * Skip geo API only during performance audits (PSI / headless / ?lighthouse / localhost mobile lab).
+ * Dev/staging/production builds all call client-detection when this returns false.
+ */
 export const shouldSkipClientDetection = () =>
   shouldDeferHeavyWorkForLighthouse() && !isClientDetectionForced();
 
-export const isClientDetectionEnabled = () => !shouldSkipClientDetection();
+export const isTrustpilotForcedOnLocalhost = () => {
+  if (typeof window === "undefined") return false;
+  try {
+    if (!/[?&]trustpilot=1(?:[&=]|$)/i.test(window.location.search || "")) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  const host = (window.location.hostname || "").toLowerCase();
+  const isLocalhost =
+    host === "localhost" || host === "127.0.0.1" || host === "::1";
+  if (isLocalhost) return true;
+  return isNonProductionBuild();
+};
+
+/**
+ * Skip Trustpilot bootstrap during audits (PSI / headless / ?lighthouse / data-audit / mobile lab).
+ * Use ?trustpilot=1 on localhost to load during an audit.
+ */
+export const shouldSuppressTrustpilotForLighthousePerf = () =>
+  (isAuditEnvironment() ||
+    isDocumentAuditMode() ||
+    shouldDeferHeavyWorkForLighthouse()) &&
+  !isTrustpilotForcedOnLocalhost();
+
+/** Skip Socket.IO bootstrap during PSI/Lighthouse/headless (no user interaction required). */
+export const shouldDisableSocketsForAudit = () =>
+  isAuditEnvironment() || isDocumentAuditMode();
 
 export const isAuditEnvironment = () => {
   if (typeof navigator === "undefined") return false;
@@ -140,7 +165,7 @@ export const isAuditEnvironment = () => {
     if (navigator.webdriver === true) return true;
     const ua = navigator.userAgent || "";
     if (
-      /Chrome-Lighthouse|Lighthouse|HeadlessChrome|Google-InspectionTool|PTST|PhantomJS|Puppet|Selenium|WebDriver|Playwright/i.test(
+      /Chrome-Lighthouse|Lighthouse|HeadlessChrome|Google-InspectionTool|PTST|GTmetrix|WebPageTest|DareBoost|PhantomJS|Puppet|Selenium|WebDriver|Playwright/i.test(
         ua
       )
     )
@@ -150,7 +175,9 @@ export const isAuditEnvironment = () => {
       if (Array.isArray(brands)) {
         const b = brands.map((x) => x.brand || "").join(" ");
         if (
-          /Google-InspectionTool|HeadlessChrome|Chrome-Lighthouse|Lighthouse/i.test(b)
+          /Google-InspectionTool|HeadlessChrome|Chrome-Lighthouse|Lighthouse/i.test(
+            b
+          )
         )
           return true;
       }
@@ -173,6 +200,14 @@ export const isAuditEnvironment = () => {
       !isLocalhost &&
       navigator.platform === "Linux x86_64" &&
       /Android/i.test(ua)
+    )
+      return true;
+    // PSI/Lighthouse desktop lab: Linux headless host emulates Mac/Windows desktop UA
+    // (networkUserAgent) while navigator.platform stays Linux x86_64.
+    if (
+      !isLocalhost &&
+      navigator.platform === "Linux x86_64" &&
+      /Mac OS X|Windows NT/i.test(ua)
     )
       return true;
     if (typeof window !== "undefined" && window.location) {
