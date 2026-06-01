@@ -726,9 +726,9 @@ function getBcp47Lang(id) {
             sessionStorage.setItem("oqtima_popup_mode", "true");
 
             // Only store referral parameters if they are valid and for specific referral types
-            // IB Referral Link (type 12), Campaign Link (type 14), or Node (type 2)
+            // IB Referral Link (type 12) or Campaign Link (type 14)
             const isValidReferralType =
-              referralType === 12 || referralType === 14 || referralType === 2;
+              referralType === 12 || referralType === 14;
 
             // Clear existing referral parameters for normal registration
             if (!isValidReferralType) {
@@ -770,8 +770,7 @@ function getBcp47Lang(id) {
         // But only set referral_value for specific referral types
         const isValidReferralType =
           referralType === 12 || // IB Referral Link
-          referralType === 14 || // Campaign Link
-          referralType === 2; // Node (e.g., NDE)
+          referralType === 14; // Campaign Link
 
         window.__OQTIMA_REFERRAL_TYPE__ = referralType;
 
@@ -1609,11 +1608,9 @@ function getBcp47Lang(id) {
         }
 
         // FIXED: Only store referral parameters when they're actually needed for specific referral types
-        // IB Referral Link (type 12), Campaign Link (type 14), or Node (type 2)
+        // IB Referral Link (type 12) or Campaign Link (type 14)
         const isValidReferralType =
-          params.referral_type === 12 ||
-          params.referral_type === 14 ||
-          params.referral_type === 2;
+          params.referral_type === 12 || params.referral_type === 14;
 
         // Clear existing referral parameters from sessionStorage for normal registration
         if (!isValidReferralType) {
@@ -1673,8 +1670,7 @@ function getBcp47Lang(id) {
         // Check if this is a specific referral type that should use referral_value
         const isValidReferralType =
           params.referral_type === 12 || // IB Referral Link
-          params.referral_type === 14 || // Campaign Link
-          params.referral_type === 2; // Node (e.g., NDE)
+          params.referral_type === 14; // Campaign Link
 
         // Only set referral_value if we have a specific referral type
         if (isValidReferralType && params.referral_value) {
@@ -1717,11 +1713,10 @@ function getBcp47Lang(id) {
       // Check if this is a specific referral type that should use referral_value
       const isValidReferralType =
         referralType === 12 || // IB Referral Link
-        referralType === 14 || // Campaign Link
-        referralType === 2; // Node (e.g., NDE)
+        referralType === 14; // Campaign Link
 
       // Set referral_value if available, regardless of referral_type
-      // This allows more flexibility while maintaining specific logic for IB/Campaign/Node
+      // This allows more flexibility while maintaining specific logic for IB/Campaign
       if (
         params.referral_value !== undefined &&
         params.referral_value !== null &&
@@ -5069,11 +5064,9 @@ function getBcp47Lang(id) {
               sessionStorage.setItem("oqtima_popup_mode", "true");
 
               // Only store referral parameters if they are valid and for specific referral types
-              // IB Referral Link (type 12), Campaign Link (type 14), or Node (type 2)
+              // IB Referral Link (type 12) or Campaign Link (type 14)
               const isValidReferralType =
-                referralType === 12 ||
-                referralType === 14 ||
-                referralType === 2;
+                referralType === 12 || referralType === 14;
 
               // Clear existing referral parameters for normal registration
               if (!isValidReferralType) {

@@ -19,6 +19,7 @@
   }
 }
 
+/* 768px–1023px only (iPad / iPad Air); avoids 768px matching both mobile + tablet rules. */
 @mixin tablet-only {
   @media screen and (min-width: $md) and (max-width: $max-lg) {
     @content;

@@ -32,7 +32,6 @@ const ReCaptchaProvider = ({ children, showBadge = false }) => {
   }, [isClient, GoogleReCaptchaProvider, showBadge]);
 
   useEffect(() => {
-    // Audit: skip the badge style injection (no badge shown anyway in audit).
     if (shouldDeferHeavyWorkForLighthouse()) return;
     const style = document.createElement("style");
     style.setAttribute("data-recaptcha-style", "true");
