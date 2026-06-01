@@ -2,6 +2,7 @@ import React, {
   useState,
   useContext,
   useMemo,
+  useEffect,
   lazy,
   Suspense,
 } from "react";
@@ -15,6 +16,7 @@ import LanguageContext from "../../../context/language-context";
 import { HeroButtons, ButtonPrimaryHero } from "../reusable-buttons";
 import FaqSearchBar from "../../help-center/faq-search-bar";
 import { useI18next } from "gatsby-plugin-react-i18next";
+import { whenAppStylesReady } from "../../../helpers/when-app-styles-ready";
 
 /** Split Trustpilot + bootstrap out of the main hero chunk so lab/CPU parses less during TBT window. */
 const TrustPilot = lazy(() => import("../trust-pilot"));
@@ -232,6 +234,11 @@ const Hero = ({
   const isRTL = useRtlDirection();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const { navigate } = useI18next();
+  /** Avoid React 18 lazy+Suspense SSR/hydration mismatch (#422) for Trustpilot next to hero markup. */
+  const [trustPilotClientReady, setTrustPilotClientReady] = useState(false);
+  useEffect(() => {
+    return whenAppStylesReady(() => setTrustPilotClientReady(true), 5800);
+  }, []);
   // Use responsive images (srcset + sizes) so mobile viewport fetches only mobile assets.
   // Default src is mobile for LCP on mobile; browser picks from srcSet by viewport.
   const globeSrcSet = `${globeImageMobile} 500w, ${globeImageDesktop} 734w`;
@@ -750,9 +757,11 @@ const Hero = ({
               {/* Trust Pilot Section for FAQ */}
               {heroType === "faq-hero" && showTrustPilot && (
                 <div className={`${heroType}__trust-pilot`}>
-                  <Suspense fallback={null}>
-                    <TrustPilot className="trust-pilot--compact" />
-                  </Suspense>
+                  {trustPilotClientReady ? (
+                    <Suspense fallback={null}>
+                      <TrustPilot className="trust-pilot--compact" />
+                    </Suspense>
+                  ) : null}
                 </div>
               )}
 
@@ -818,9 +827,11 @@ const Hero = ({
               {/* TrustPilot: real widget; script load is deferred inside trust-pilot/index.js (mobile). */}
               {showTrustPilot && heroType !== "faq-hero" && (
                 <div className={`${heroType}__trust-pilot`}>
-                  <Suspense fallback={null}>
-                    <TrustPilot />
-                  </Suspense>
+                  {trustPilotClientReady ? (
+                    <Suspense fallback={null}>
+                      <TrustPilot />
+                    </Suspense>
+                  ) : null}
                 </div>
               )}
             </div>
