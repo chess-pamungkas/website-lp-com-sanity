@@ -35,6 +35,10 @@ import NotificationStripeContext, {
 import { TradingProvider } from "../../../context/trading-context";
 import ReCaptchaProvider from "../recaptcha-provider";
 import WhenInView from "../when-in-view";
+import {
+  RegistrationPopupProvider,
+  useRegistrationPopup,
+} from "../../../context/registration-popup-context";
 
 const Header = lazy(() => import("../../header"));
 import { sendLog } from "../../../helpers/services/log-service";
@@ -92,7 +96,8 @@ const COOKIES_POPUP_MOUNT_DELAY_DESKTOP_MS = 400;
 const LayoutInner = ({ children, pathname: pathnameFromPage }) => {
   try {
     const [isLoaded, setIsLoaded] = useState(true);
-    const [isPopupOpen, setIsPopupOpen] = useState(false);
+    const { isOpen: isPopupRegistrationOpen, setIsOpen: setPopupRegistrationOpen } =
+      useRegistrationPopup();
     const location = useLocation();
     const resolvedPath = pathnameFromPage ?? location?.pathname ?? "";
     const isHomeMarketing = isMarketingHomePath(resolvedPath);
@@ -109,9 +114,6 @@ const LayoutInner = ({ children, pathname: pathnameFromPage }) => {
       location?.pathname === "/contact-us" ||
       location?.pathname === "/contact-us/" ||
       location?.pathname?.includes("/contact-us");
-
-    // Popup open state from external registration script (lp-com uses script-driven popup).
-    const isPopupRegistrationOpen = isPopupOpen;
 
     useEffect(() => {
       const setLoaded = () => startTransition(() => setIsLoaded(true));
@@ -560,7 +562,7 @@ const LayoutInner = ({ children, pathname: pathnameFromPage }) => {
       const setup = () => {
         const checkPopupStatus = () => {
           const popupElement = document.querySelector(".popup-registration");
-          startTransition(() => setIsPopupOpen(!!popupElement));
+          startTransition(() => setPopupRegistrationOpen(!!popupElement));
         };
         checkPopupStatus();
         observer = new MutationObserver(checkPopupStatus);
@@ -676,7 +678,9 @@ const LayoutInner = ({ children, pathname: pathnameFromPage }) => {
 
 const Layout = (props) => (
   <ClientResolverProvider>
-    <LayoutInner {...props} />
+    <RegistrationPopupProvider>
+      <LayoutInner {...props} />
+    </RegistrationPopupProvider>
   </ClientResolverProvider>
 );
 

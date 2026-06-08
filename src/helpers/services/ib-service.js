@@ -8,6 +8,14 @@ export const IB_PARAMS = {
   defaultNode: "NDE",
 };
 
+/** LP COM default registration: referral_type 2 + node (NDE). */
+export const getLpNodeReferralParams = () => ({
+  referral_type: 2,
+  referral_value:
+    (isBrowser() && localStorage.getItem(IB_PARAMS.node)) ||
+    IB_PARAMS.defaultNode,
+});
+
 const getParamsFromUrl = () => {
   return new URLSearchParams(window.location.search);
 };

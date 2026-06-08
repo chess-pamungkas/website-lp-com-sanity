@@ -18,7 +18,7 @@ import { useWindowSize } from "../../../helpers/hooks/use-window-size";
 import { useTranslationWithVariables } from "../../../helpers/hooks/use-translation-with-vars";
 import { useRtlDirection } from "../../../helpers/hooks/use-rtl-direction";
 import { isIOS, isAndroid, isWindows, isMacOs } from "react-device-detect";
-import { setLangParam } from "../../../helpers/services/language-service";
+import { useLangParam } from "../../../helpers/services/language-service";
 import Hero from "../../shared/hero";
 import ContainerWrapper from "../../shared/container-wrapper";
 import AccountComparison from "../../shared/account-comparison";
@@ -30,7 +30,7 @@ const Mt4PageContent = ({ className, isShowHero = true }) => {
   const isRTL = useRtlDirection();
   const mt4Advantages = getMT4Advantages();
   const downloadRef = useRef(null);
-  const langParam = setLangParam(); // Get the language parameter
+  const langParam = useLangParam();
   const [isPopupOpen, setIsPopupOpen] = useState(false); // State to manage popup visibility
 
   const handleShowRegistrationPopup = () => {
