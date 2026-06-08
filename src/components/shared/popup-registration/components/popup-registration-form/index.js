@@ -5,6 +5,7 @@ import { PopupRegistrationSchema } from "../../../../../validations/popup-regist
 import axios from "axios";
 import { Trans, useTranslation } from "gatsby-plugin-react-i18next";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { useRecaptchaReady } from "../../../recaptcha-provider";
 import { useTranslationWithVariables } from "../../../../../helpers/hooks/use-translation-with-vars";
 import { useRtlDirection } from "../../../../../helpers/hooks/use-rtl-direction";
 import { sendLog } from "../../../../../helpers/services/log-service";
@@ -17,7 +18,10 @@ import selectorIcon from "../../../../../assets/images/icons/popup-registration/
 import chevronDownIcon from "../../../../../assets/images/icons/popup-registration/chevron-down.svg";
 import { cleanRTLAttributes } from "../../index";
 import ReusableButtons from "../../../../../components/shared/reusable-buttons";
-import { IB_PARAMS } from "../../../../../helpers/services/ib-service";
+import {
+  IB_PARAMS,
+  getLpNodeReferralParams,
+} from "../../../../../helpers/services/ib-service";
 const { ArrowIcon } = ReusableButtons;
 
 // RTL languages - Arabic
@@ -308,6 +312,7 @@ const PopupRegistrationForm = ({ params }) => {
   const [isLoading, setIsLoading] = useState(false);
   const API_URL = process.env.GATSBY_OQTIMA_API_URL;
   const { executeRecaptcha } = useGoogleReCaptcha();
+  const isRecaptchaReady = useRecaptchaReady();
   const { clientConfig } = useContext(ClientResolverContext);
   const { selectedLanguage, setCurrentLanguage } = useContext(LanguageContext);
 
@@ -2009,6 +2014,10 @@ const PopupRegistrationForm = ({ params }) => {
 
   // Update the handleRegistrationtForm function to ensure referral parameters are included
   const handleRegistrationtForm = async (values) => {
+    if (!isRecaptchaReady || !executeRecaptcha) {
+      setErrorMessage(t("popup-registration-error-operation-failure"));
+      return;
+    }
     setIsLoading(true);
     const token = await executeRecaptcha("popup_registration");
 
@@ -2022,6 +2031,7 @@ const PopupRegistrationForm = ({ params }) => {
       submissionLanguage = "pt";
     }
 
+    let registrationData;
     try {
       // CRUCIAL STEP: Get most accurate and up-to-date referral parameters
       // We collect from all possible sources with a clear priority order
@@ -2140,15 +2150,12 @@ const PopupRegistrationForm = ({ params }) => {
         }
       }
 
-      // 7. Check for node in localStorage if referral_type is not set yet
+      // 7. LP COM default: node registration (referral_type 2, NDE)
       if (finalReferralType === null && typeof window !== "undefined") {
         try {
-          const nodeValue = localStorage.getItem(IB_PARAMS.node);
-          if (nodeValue) {
-            // If node exists, set referral_type to 2 and referral_value to node
-            finalReferralType = 2;
-            finalReferralValue = nodeValue;
-          }
+          const lpNodeReferral = getLpNodeReferralParams();
+          finalReferralType = lpNodeReferral.referral_type;
+          finalReferralValue = lpNodeReferral.referral_value;
         } catch (e) {
           // Ignore localStorage errors
         }
@@ -2171,7 +2178,7 @@ const PopupRegistrationForm = ({ params }) => {
       }
 
       // Build the registration data
-      const registrationData = {
+      registrationData = {
         ...values,
         language: submissionLanguage,
         token,
@@ -2929,9 +2936,9 @@ const PopupRegistrationForm = ({ params }) => {
                 <button
                   type="submit"
                   className={cn("continue-button", {
-                    "button-link--disabled": isSubmitting,
+                    "button-link--disabled": isSubmitting || !isRecaptchaReady,
                   })}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !isRecaptchaReady}
                 >
                   <span className="button-text">
                     {t("popup-registration-continue")}

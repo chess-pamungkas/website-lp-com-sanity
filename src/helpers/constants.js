@@ -1,4 +1,5 @@
-import React from "react";
+import React, { lazy, Suspense, useEffect } from "react";
+import { useRegistrationPopupOptional } from "../context/registration-popup-context";
 import visaLogo from "../assets/images/icons/payments/visa.png";
 import masterCardLogo from "../assets/images/icons/payments/masterCard.png";
 import danaLogo from "../assets/images/icons/payments/dana.png";
@@ -23,15 +24,23 @@ import revolutLogo from "../assets/images/icons/payments/revolut.png";
 import skrillLogo from "../assets/images/icons/payments/skrill.png";
 import wiseLogo from "../assets/images/icons/payments/wise.png";
 import { topLevelDomain } from "./entity-resolver";
-import { setIBparamsToLink, IB_PARAMS } from "./services/ib-service";
+import {
+  setIBparamsToLink,
+  IB_PARAMS,
+  getLpNodeReferralParams,
+} from "./services/ib-service";
 import {
   setCampaignParamsToLink,
   CAMPAIGN_PARAMS,
 } from "./services/marketing-service";
 import { setLangParam } from "./services/language-service";
 import { PORTAL_LANGUAGES_MAP } from "./lang-options.config";
-import RegistrationPopup from "../components/registration-popup";
 import { isBrowser } from "./services/is-browser";
+
+// Lazy load registration popup so it is not in the main bundle (Lighthouse: reduce unused JS).
+const RegistrationPopup = lazy(() =>
+  import("../components/registration-popup")
+);
 
 export const WINDOW_SIZE_SM = 375;
 export const WINDOW_SIZE_MD = 768;
@@ -84,6 +93,19 @@ export const getContactEmail = () => {
 export const BLOG_URL = "https://oqtima.news/";
 
 export const ShowRegistrationPopup = ({ isOpen, onClose, langParam }) => {
+  const registrationPopup = useRegistrationPopupOptional();
+
+  // Keep layout ReCaptchaProvider in sync when pages use local isPopupOpen state.
+  useEffect(() => {
+    if (!registrationPopup?.setIsOpen) return undefined;
+    registrationPopup.setIsOpen(isOpen);
+    return () => {
+      if (isOpen) registrationPopup.setIsOpen(false);
+    };
+  }, [isOpen, registrationPopup]);
+
+  if (!isOpen) return null;
+
   const ibParams = setIBparamsToLink();
   const campaignParams = setCampaignParamsToLink();
 
@@ -93,28 +115,34 @@ export const ShowRegistrationPopup = ({ isOpen, onClose, langParam }) => {
   // Specify the parameters to be included
   if (ibParams && ibParams.startsWith(`?${IB_PARAMS.r_code}=`)) {
     params.referral_type = 12;
-    params.referral_value = ibParams.split("=")[1]; // Extract only the value of r_code
+    params.referral_value = ibParams.split("=")[1];
+  } else if (ibParams && ibParams.startsWith(`?${IB_PARAMS.node}=`)) {
+    params.referral_type = 2;
+    params.referral_value = ibParams.split("=")[1];
   } else if (
     campaignParams &&
     campaignParams.startsWith(`?${CAMPAIGN_PARAMS.campaign_code}=`)
   ) {
     params.referral_type = 14;
-    params.referral_value = campaignParams.split("=")[1]; // Extract only the value of campaign_code
-  } else if (langParam) {
-    params.referral_type = 2;
-    params.referral_value = localStorage.getItem(IB_PARAMS.node); // Extract only the value of node
+    params.referral_value = campaignParams.split("=")[1];
+  } else {
+    Object.assign(params, getLpNodeReferralParams());
   }
 
-  // Convert params object to a string
+  if (langParam) {
+    params.langParam = langParam;
+  }
+
   const paramsString = JSON.stringify(params);
 
-  // Display the registration popup
   return (
-    <RegistrationPopup
-      isOpen={isOpen}
-      onClose={onClose}
-      params={paramsString} // Pass the stringified params
-    />
+    <Suspense fallback={null}>
+      <RegistrationPopup
+        isOpen={isOpen}
+        onClose={onClose}
+        params={paramsString}
+      />
+    </Suspense>
   );
 };
 
