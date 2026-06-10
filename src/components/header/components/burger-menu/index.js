@@ -5,9 +5,9 @@ import { useTranslationWithVariables } from "../../../../helpers/hooks/use-trans
 import {
   BURGER_MENU_LINES_COUNT,
   GetLoginLink,
+  ShowRegistrationPopup,
   HOME_PAGE_LINK,
 } from "../../../../helpers/constants";
-import { useRegistrationPopup } from "../../../../context/registration-popup-context";
 import { useWindowSize } from "../../../../helpers/hooks/use-window-size";
 import { stringTransformToKebabCase } from "../../../../helpers/services/string-service";
 import ButtonLink from "../../../shared/button-link";
@@ -17,7 +17,7 @@ import Accordion from "../../../shared/accordion";
 import { getMenuStructure } from "../../../../helpers/menu-structure.config";
 import InternalLink from "../../../shared/internal-link";
 import { LogoTextMain } from "../../../shared/icons/critical";
-import { useLocation } from "@reach/router";
+import { useLangParam } from "../../../../helpers/services/language-service";
 import ButtonPopup from "../../../shared/button-popup";
 import closeNavbarMobileIcon from "../../../../assets/images/icons/close-navbar-mobile.svg";
 import chevronDownIcon from "../../../../assets/images/icons/burger-menu-navbar/chevron-down.svg";
@@ -33,8 +33,8 @@ const BurgerMenu = ({ className }) => {
   const menu = getMenuStructure();
   const [selectedNavItem, setSelectedNavItem] = useState(menu[0].title);
   const [isLangPopupOpened, setIsLangPopupOpened] = useState(false);
-  const location = useLocation();
-  const { open: openRegistrationPopup } = useRegistrationPopup();
+  const langParam = useLangParam();
+  const [isPopupOpen, setIsPopupOpen] = useState(false); // State to manage popup visibility
 
   // Mobile navigation accordion state
   const [openSections, setOpenSections] = useState({});
@@ -76,7 +76,11 @@ const BurgerMenu = ({ className }) => {
   };
 
   const handleShowRegistrationPopup = () => {
-    openRegistrationPopup();
+    setIsPopupOpen(true); // Open the popup
+  };
+
+  const handleClosePopup = () => {
+    setIsPopupOpen(false); // Close the popup
   };
 
   const onTriggerChange = () => {
@@ -88,13 +92,6 @@ const BurgerMenu = ({ className }) => {
   };
 
   const onSelect = (title) => setSelectedNavItem(title);
-
-  useEffect(() => {
-    setIsNavbarOpen(false);
-    if (typeof document !== "undefined") {
-      document.body.classList.remove("overflow-hidden");
-    }
-  }, [location.pathname]);
 
   return (
     <div className={cn("burger-menu", className)}>
@@ -481,6 +478,14 @@ const BurgerMenu = ({ className }) => {
           </ul>
         )}
       </div>
+      {/* Render the popup */}
+      {isPopupOpen && (
+        <ShowRegistrationPopup
+          isOpen={isPopupOpen}
+          onClose={handleClosePopup}
+          langParam={langParam} // Pass langParam if needed
+        />
+      )}
     </div>
   );
 };

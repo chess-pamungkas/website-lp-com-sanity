@@ -107,8 +107,25 @@ const Header = ({ className }) => {
   const activeMenuItem =
     openDropdownIndex !== null ? menu[openDropdownIndex] : null;
 
+  useEffect(() => {
+    if (isDesktop) {
+      import("./HeaderDropdownContent");
+    }
+  }, [isDesktop]);
+
+  const isDropdownOpen =
+    openDropdownIndex !== null &&
+    isDesktop &&
+    activeMenuItem &&
+    !!activeMenuItem.subItems?.length;
+
   return (
-    <div className="header-wrapper" ref={headerRef}>
+    <div
+      className={cn("header-wrapper", {
+        "header-wrapper--dropdown-open": isDropdownOpen,
+      })}
+      ref={headerRef}
+    >
       <NotificationsContainer setSectionOptions={setSectionOptions} />
       <GDPRPopup />
       {/* Header--big or header--small always visible behind */}
@@ -175,7 +192,6 @@ const Header = ({ className }) => {
           </div>
           {/* Desktop navigation */}
           <div className="header__right">
-            <BurgerMenu />
             <div className="header__controls">
               {/* Defer lang selector on homepage (desktop + mobile) so LCP = hero, not EN flag img */}
               {showSigninCTA && (
@@ -203,6 +219,7 @@ const Header = ({ className }) => {
                 </>
               )}
             </div>
+            <BurgerMenu />
           </div>
         </div>
         {/* </div> */}
@@ -210,10 +227,7 @@ const Header = ({ className }) => {
       </header>
 
       {/* Header-dropdown-card floating above with header content + dropdown content */}
-      {openDropdownIndex !== null &&
-        isDesktop &&
-        activeMenuItem &&
-        !!activeMenuItem.subItems?.length && (
+      {isDropdownOpen && (
           <div
             className={cn("header-dropdown-card", {
               "header-dropdown-card--from-small": isScrolled,
