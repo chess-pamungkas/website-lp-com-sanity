@@ -1166,3 +1166,35 @@
     text-decoration: underline;
   }
 }
+
+/* Shared shell: our-community → footer (MT4, MT5, VPS, …). Stops #main-container flex-grow gap. */
+.mt4-page-community,
+.mt5-page-community,
+.vps-page-community,
+.partners-page-community,
+.help-center__our-community,
+.legal-page-community,
+.contact-us-page-community,
+.homepage-our-community-shell,
+.our-community-page-shell {
+  @include tablet-only {
+    #main-container {
+      min-height: 0;
+      flex-grow: 0;
+      contain: none;
+    }
+  }
+
+  #main-container {
+    min-height: 0;
+    flex-grow: 0;
+  }
+
+  #main-container .container {
+    @include mobile {
+      max-width: 100%;
+      padding-left: 0;
+      padding-right: 0;
+    }
+  }
+}

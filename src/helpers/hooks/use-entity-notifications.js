@@ -5,7 +5,7 @@ import { REDIRECT_OR_BANNED_POPUP_SHOWN_KEY } from "../gdpr-cookie.config";
 import { redirectToOppositeEntity } from "../services/redirect-to-opposite-entity";
 
 export const useEntityNotifications = (handlePopupOpen) => {
-  const { clientConfig } = useContext(ClientResolverContext);
+  const { clientConfig, isPopupShown } = useContext(ClientResolverContext);
 
   const [isRiskWarningNotification, setIsRiskWarningNotification] =
     useState(false);
@@ -16,30 +16,30 @@ export const useEntityNotifications = (handlePopupOpen) => {
   const [isBannedPopup, setIsBannedPopup] = useState(false);
 
   useEffect(() => {
-    // Set risk warning notification to false as default (FSA context)
     setIsRiskWarningNotification(false);
 
     // EU redirect popup removed from oqtima.com: no recommendedRedirect notification or popup
 
     if (
-      clientConfig &&
-      Object.keys(clientConfig).length &&
-      isBrowser() &&
-      !window.sessionStorage.getItem(REDIRECT_OR_BANNED_POPUP_SHOWN_KEY)
+      !clientConfig ||
+      !Object.keys(clientConfig).length ||
+      !isBrowser() ||
+      window.sessionStorage.getItem(REDIRECT_OR_BANNED_POPUP_SHOWN_KEY)
     ) {
-      if (clientConfig.forceRedirectPopup && !clientConfig.banned) {
-        // Cyprus: auto-redirect to .eu without showing popup (behaviour unchanged)
-        redirectToOppositeEntity();
-        return;
-      }
-      if (clientConfig.banned) {
-        if (handlePopupOpen) {
-          handlePopupOpen();
-        }
-        setIsBannedPopup(true);
-      }
+      return;
     }
-  }, [clientConfig]);
+
+    if (clientConfig.forceRedirectPopup && !clientConfig.banned) {
+      redirectToOppositeEntity();
+      return;
+    }
+
+    // Banned-country "Please Read" popup — enabled on local, dev, staging, and production.
+    if (clientConfig.banned || isPopupShown) {
+      setIsBannedPopup(true);
+      handlePopupOpen?.();
+    }
+  }, [clientConfig, isPopupShown, handlePopupOpen]);
 
   return {
     isRiskWarningNotification,
