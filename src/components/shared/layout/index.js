@@ -96,8 +96,7 @@ const COOKIES_POPUP_MOUNT_DELAY_DESKTOP_MS = 400;
 const LayoutInner = ({ children, pathname: pathnameFromPage }) => {
   try {
     const [isLoaded, setIsLoaded] = useState(true);
-    const { isOpen: isPopupRegistrationOpen, setIsOpen: setPopupRegistrationOpen } =
-      useRegistrationPopup();
+    const { isOpen: isPopupRegistrationOpen } = useRegistrationPopup();
     const location = useLocation();
     const resolvedPath = pathnameFromPage ?? location?.pathname ?? "";
     const isHomeMarketing = isMarketingHomePath(resolvedPath);
@@ -570,39 +569,6 @@ const LayoutInner = ({ children, pathname: pathnameFromPage }) => {
         };
       }
       const t = setTimeout(run, 200);
-      return () => {
-        clearTimeout(t);
-        if (observer) observer.disconnect();
-      };
-    }, []);
-
-    // Monitor for popup registration changes (defer to idle; skip in Lighthouse to minimize main-thread "Other" time)
-    useEffect(() => {
-      if (!isBrowser()) return;
-      if (shouldDeferHeavyWorkForLighthouse()) return;
-      let observer = null;
-      const setup = () => {
-        const checkPopupStatus = () => {
-          const popupElement = document.querySelector(".popup-registration");
-          startTransition(() => setPopupRegistrationOpen(!!popupElement));
-        };
-        checkPopupStatus();
-        observer = new MutationObserver(checkPopupStatus);
-        observer.observe(document.body, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["class", "style"],
-        });
-      };
-      if (typeof requestIdleCallback !== "undefined") {
-        const id = requestIdleCallback(setup, { timeout: 2000 });
-        return () => {
-          cancelIdleCallback(id);
-          if (observer) observer.disconnect();
-        };
-      }
-      const t = setTimeout(setup, 2000);
       return () => {
         clearTimeout(t);
         if (observer) observer.disconnect();
