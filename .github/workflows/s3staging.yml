@@ -12,8 +12,8 @@ jobs:
     env:
       NODE_ENV: production
       GATSBY_ENTITY: FSA
-      AWS_DEFAULT_REGION: ap-east-1
-      AWS_REGION: ap-east-1
+      AWS_DEFAULT_REGION: sa-east-1
+      AWS_REGION: sa-east-1
     steps:
       - name: Checkout
         uses: actions/checkout@v2
@@ -30,7 +30,7 @@ jobs:
         with:
           aws-access-key-id: ${{ secrets.S3_KEY_ID }}
           aws-secret-access-key: ${{ secrets.S3_KEY }}
-          aws-region: ap-east-1
+          aws-region: sa-east-1
       - name: Deploy static site to S3 bucket
         run: |
           aws s3 sync ./public/ s3://lp.oqt-ima.com --delete --exclude "*" --include "*.html" --include "page-data/*" --include "app-data.json" --include "scripts/registration-popup-script*.js" --cache-control "public, max-age=0, must-revalidate"
