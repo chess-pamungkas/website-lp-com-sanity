@@ -36,6 +36,7 @@ const DESKTOP = { width: 1440, height: 583 };
 const DESKTOP_BY_SLUG = {
   mt4: { width: 1400, height: 583 },
   mt5: { width: 1400, height: 583 },
+  "swap-free": { width: 1400, height: 583 },
 };
 /** Matches `*-mobile.svg` artboards (e.g. width="393" height="953" viewBox="0 0 393 953"). */
 const MOBILE = { width: 393, height: 953 };
