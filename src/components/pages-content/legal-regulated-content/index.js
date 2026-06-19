@@ -64,106 +64,106 @@ const LegalRegulatedContent = ({ className }) => {
       >
         {/* LCP: real <img> in HTML; grid overlay keeps box stable when deferred legal.scss loads. */}
         <div className="legal-regulated-content__hero-bg" aria-hidden="true">
-          <picture>
-            <source
-              media={HERO_ASSET_DESKTOP_MQ}
-              type="image/webp"
-              srcSet={BG_REGULATED_DESKTOP_WEBP}
-            />
-            <source
-              media={HERO_ASSET_MOBILE_MQ}
-              type="image/webp"
-              srcSet={BG_REGULATED_MOBILE_WEBP}
-            />
-            <img
-              src={BG_REGULATED_MOBILE_WEBP}
-              alt=""
-              width={BG_REGULATED_MOBILE_DIM.w}
-              height={BG_REGULATED_MOBILE_DIM.h}
-              className="legal-regulated-content__hero-bg-img"
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
-          </picture>
-        </div>
+        <picture>
+          <source
+            media={HERO_ASSET_DESKTOP_MQ}
+            type="image/webp"
+            srcSet={BG_REGULATED_DESKTOP_WEBP}
+          />
+          <source
+            media={HERO_ASSET_MOBILE_MQ}
+            type="image/webp"
+            srcSet={BG_REGULATED_MOBILE_WEBP}
+          />
+          <img
+            src={BG_REGULATED_MOBILE_WEBP}
+            alt=""
+            width={BG_REGULATED_MOBILE_DIM.w}
+            height={BG_REGULATED_MOBILE_DIM.h}
+            className="legal-regulated-content__hero-bg-img"
+            loading="eager"
+            decoding="async"
+            fetchpriority="high"
+          />
+        </picture>
+      </div>
 
-        <div className="legal-regulated-content__wrapper container">
-          {/* Bottom Section: Authorized by Seychelles FSA */}
-          <div className="legal-regulated-content__section legal-regulated-content__section--fsa">
-            <div className="legal-regulated-content__image-container">
-              {/* Desktop Image */}
-              <div className="legal-regulated-content__image--desktop">
-                <picture>
-                  <source type="image/webp" srcSet={FSA_REGULATED_DESKTOP_WEBP} />
-                  <img
-                    src={fsaRegulatedDesktopSvg}
-                    alt=""
-                    width={FSA_DESKTOP_DIM.w}
-                    height={FSA_DESKTOP_DIM.h}
-                    className="legal-regulated-content__image"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-              </div>
-              {/* Mobile Image */}
-              <div className="legal-regulated-content__image--mobile">
-                <picture>
-                  <source type="image/webp" srcSet={FSA_REGULATED_MOBILE_WEBP} />
-                  <img
-                    src={fsaRegulatedMobileSvg}
-                    alt=""
-                    width={FSA_MOBILE_DIM.w}
-                    height={FSA_MOBILE_DIM.h}
-                    className="legal-regulated-content__image"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-              </div>
+      <div className="legal-regulated-content__wrapper container">
+        {/* Bottom Section: Authorized by Seychelles FSA */}
+        <div className="legal-regulated-content__section legal-regulated-content__section--fsa">
+          <div className="legal-regulated-content__image-container">
+            {/* Desktop Image */}
+            <div className="legal-regulated-content__image--desktop">
+              <picture>
+                <source type="image/webp" srcSet={FSA_REGULATED_DESKTOP_WEBP} />
+                <img
+                  src={fsaRegulatedDesktopSvg}
+                  alt=""
+                  width={FSA_DESKTOP_DIM.w}
+                  height={FSA_DESKTOP_DIM.h}
+                  className="legal-regulated-content__image"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
             </div>
+            {/* Mobile Image */}
+            <div className="legal-regulated-content__image--mobile">
+              <picture>
+                <source type="image/webp" srcSet={FSA_REGULATED_MOBILE_WEBP} />
+                <img
+                  src={fsaRegulatedMobileSvg}
+                  alt=""
+                  width={FSA_MOBILE_DIM.w}
+                  height={FSA_MOBILE_DIM.h}
+                  className="legal-regulated-content__image"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+            </div>
+          </div>
 
-            <div className="legal-regulated-content__content">
-              <div className="legal-regulated-content__text-content">
-                {/* Badge */}
-                <div className="legal-regulated-content__badge">
-                  <div className="legal-regulated-content__badge-icon">
-                    <img
-                      src={personPlusIcon}
-                      alt=""
-                      width={14}
-                      height={14}
-                      className="legal-regulated-content__badge-icon-img"
-                    />
-                  </div>
-                  <span className="legal-regulated-content__badge-text">
-                    {t("legal-regulated-badge-fsa")}
-                  </span>
+          <div className="legal-regulated-content__content">
+            <div className="legal-regulated-content__text-content">
+              {/* Badge */}
+              <div className="legal-regulated-content__badge">
+                <div className="legal-regulated-content__badge-icon">
+                  <img
+                    src={personPlusIcon}
+                    alt=""
+                    width={14}
+                    height={14}
+                    className="legal-regulated-content__badge-icon-img"
+                  />
                 </div>
-
-                {/* Title */}
-                <h2 className="legal-regulated-content__title">
-                  {t("legal-regulated-title-fsa")}
-                </h2>
-
-                {/* Description */}
-                <p className="legal-regulated-content__description">
-                  {t("legal-regulated-description-fsa")}
-                </p>
-
-                {/* Learn More Link */}
-                <a
-                  href="#legalDocuments"
-                  className="legal-regulated-content__link"
-                  onClick={handleLegalDocumentsClick}
-                >
-                  {t("legal-regulated-learn-more")} <ArrowIcon />
-                </a>
+                <span className="legal-regulated-content__badge-text">
+                  {t("legal-regulated-badge-fsa")}
+                </span>
               </div>
+
+              {/* Title */}
+              <h2 className="legal-regulated-content__title">
+                {t("legal-regulated-title-fsa")}
+              </h2>
+
+              {/* Description */}
+              <p className="legal-regulated-content__description">
+                {t("legal-regulated-description-fsa")}
+              </p>
+
+              {/* Learn More Link */}
+              <a
+                href="#legalDocuments"
+                className="legal-regulated-content__link"
+                onClick={handleLegalDocumentsClick}
+              >
+                {t("legal-regulated-learn-more")} <ArrowIcon />
+              </a>
             </div>
           </div>
         </div>
+      </div>
       </section>
     </>
   );

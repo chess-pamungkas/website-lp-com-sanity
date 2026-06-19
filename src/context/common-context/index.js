@@ -1,12 +1,12 @@
 import React, {
   createContext,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   startTransition,
 } from "react";
 import PropTypes from "prop-types";
+import { useIsomorphicLayoutEffect } from "../../helpers/hooks/use-isomorphic-layout-effect";
 import { isBrowser } from "../../helpers/services/is-browser";
 import { shouldDeferHeavyWorkForLighthouse } from "../../helpers/is-audit-environment";
 
@@ -17,6 +17,7 @@ export const CommonProvider = ({ children }) => {
   const headerRef = useRef();
   const [isSearchBarAttached, setIsSearchBarAttached] = useState(true);
   const [heightOffset, setHeightOffset] = useState(0);
+  const lastHeightRef = useRef(0);
   const headerMainWrapperRef = useRef();
   const riskWarningRef = useRef();
   const [isScrolled, setIsScrolled] = useState("");
@@ -38,31 +39,39 @@ export const CommonProvider = ({ children }) => {
   }, []);
 
   // Must run before paint: the desktop header-offset spacer drives #main-container layout.
-  // startTransition deferred heightOffset → first paint had 0px placeholder → huge CLS (~0.56).
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (shouldDeferHeavyWorkForLighthouse() || !isBrowser()) {
       return undefined;
     }
 
     let cancelled = false;
     let ro = null;
+    let rafId = null;
     const el = riskWarningRef.current;
 
     const applyHeight = (h) => {
       if (cancelled) return;
-      setHeightOffset(Math.max(0, Math.round(h)));
+      const rounded = Math.max(0, Math.round(h));
+      if (rounded === lastHeightRef.current) return;
+      lastHeightRef.current = rounded;
+      setHeightOffset(rounded);
+    };
+
+    const scheduleHeight = (h) => {
+      if (cancelled) return;
+      if (rafId != null) {
+        cancelAnimationFrame(rafId);
+      }
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        applyHeight(h);
+      });
     };
 
     if (!el) {
       applyHeight(0);
       return undefined;
     }
-
-    // Defer first read to rAF so we do not force sync layout right after hydration (Lighthouse forced-reflow).
-    requestAnimationFrame(() => {
-      if (cancelled || !riskWarningRef.current) return;
-      applyHeight(riskWarningRef.current.offsetHeight || 0);
-    });
 
     if (typeof ResizeObserver !== "undefined") {
       ro = new ResizeObserver((entries) => {
@@ -73,11 +82,12 @@ export const CommonProvider = ({ children }) => {
         if (box && typeof box.blockSize === "number") {
           h = box.blockSize;
         }
-        applyHeight(h);
+        scheduleHeight(h);
       });
       ro.observe(el);
       return () => {
         cancelled = true;
+        if (rafId != null) cancelAnimationFrame(rafId);
         ro.disconnect();
       };
     }
