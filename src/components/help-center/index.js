@@ -22,6 +22,11 @@ import OurCommunityContent from "../shared/our-community";
 import ContainerWrapper from "../shared/container-wrapper";
 import { useWindowSize } from "../../helpers/hooks/use-window-size";
 import { isBrowser } from "../../helpers/services/is-browser";
+import { MOBILE_VIEWPORT_MQ } from "../../helpers/viewport-media";
+import {
+  FAQ_MARKETS_SECTION_BG,
+  FAQ_MARKET_CARD_BG,
+} from "../../helpers/faq-lcp-backgrounds";
 
 const HelpCenter = ({ className }) => {
   const { t } = useTranslationWithVariables();
@@ -115,39 +120,71 @@ const HelpCenter = ({ className }) => {
     titleClassName,
     classNames,
     icon,
-  }) => (
-    <div className="help-center__block">
-      <div className="help-center__block-container">
-        {/* Block Header with Icon and Content */}
-        <div className="help-center__block-header">
-          {icon && (
-            <div className="help-center__block-icon">
-              <img src={icon} alt="" className="help-center__block-icon-img" />
+    titleHeadingLevel = 2,
+  }) => {
+    const isMarketCard = classNames?.includes("help-center--market");
+    const level =
+      titleHeadingLevel === 3 || titleHeadingLevel === 4
+        ? titleHeadingLevel
+        : 2;
+    const TitleTag = level === 3 ? "h3" : level === 4 ? "h4" : "h2";
+
+    return (
+      <div className="help-center__block">
+        <div className="help-center__block-container">
+          {/* Block Header with Icon and Content */}
+          <div className="help-center__block-header">
+            {isMarketCard && (
+              <picture
+                className="help-center__block-header-bg"
+                aria-hidden="true"
+              >
+                <source
+                  media={MOBILE_VIEWPORT_MQ}
+                  srcSet={FAQ_MARKET_CARD_BG.mobile.src}
+                  type="image/svg+xml"
+                />
+                <img
+                  src={FAQ_MARKET_CARD_BG.desktop.src}
+                  alt=""
+                  className="help-center__block-header-bg-image"
+                  width={FAQ_MARKET_CARD_BG.desktop.width}
+                  height={FAQ_MARKET_CARD_BG.desktop.height}
+                  decoding="async"
+                />
+              </picture>
+            )}
+            {icon && (
+              <div className="help-center__block-icon">
+                <img src={icon} alt="" className="help-center__block-icon-img" />
+              </div>
+            )}
+            <div className="help-center__block-content">
+              {title && (
+                <TitleTag
+                  className={cn("help-center__block-title", titleClassName)}
+                >
+                  {title}
+                </TitleTag>
+              )}
+              {subtitle && (
+                <p className="help-center__block-subtitle">{subtitle}</p>
+              )}
             </div>
-          )}
-          <div className="help-center__block-content">
-            {title && (
-              <h4 className={cn("help-center__block-title", titleClassName)}>
-                {title}
-              </h4>
-            )}
-            {subtitle && (
-              <p className="help-center__block-subtitle">{subtitle}</p>
-            )}
+          </div>
+
+          {/* FAQ Items */}
+          <div className="help-center__block-faqs">
+            <Faq
+              faq={faq}
+              className={cn("faq--help-center", classNames)}
+              isFaqBtnHidden
+            />
           </div>
         </div>
-
-        {/* FAQ Items */}
-        <div className="help-center__block-faqs">
-          <Faq
-            faq={faq}
-            className={cn("faq--help-center", classNames)}
-            isFaqBtnHidden
-          />
-        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   // PropTypes for HelpCenterBlock
   HelpCenterBlock.propTypes = {
@@ -157,6 +194,7 @@ const HelpCenter = ({ className }) => {
     titleClassName: PropTypes.string,
     classNames: PropTypes.arrayOf(PropTypes.string),
     icon: PropTypes.string,
+    titleHeadingLevel: PropTypes.number,
   };
   return (
     <>
@@ -236,6 +274,24 @@ const HelpCenter = ({ className }) => {
           <>
             {/* MARKETS SECTION - Clean and Organized */}
             <div className="help-center__markets-section">
+              <picture
+                className="help-center__markets-section-bg"
+                aria-hidden="true"
+              >
+                <source
+                  media={MOBILE_VIEWPORT_MQ}
+                  srcSet={FAQ_MARKETS_SECTION_BG.mobile.src}
+                  type="image/svg+xml"
+                />
+                <img
+                  src={FAQ_MARKETS_SECTION_BG.desktop.src}
+                  alt=""
+                  className="help-center__markets-section-bg-image"
+                  width={FAQ_MARKETS_SECTION_BG.desktop.width}
+                  height={FAQ_MARKETS_SECTION_BG.desktop.height}
+                  decoding="async"
+                />
+              </picture>
               <div className="help-center__wrapper container">
                 {/* Markets Header with Badge and Title */}
                 <div className="help-center__markets-header">
@@ -244,6 +300,9 @@ const HelpCenter = ({ className }) => {
                       src={featuresIcon}
                       alt={t("help-center_badge-alt")}
                       className="help-center__markets-badge-icon"
+                      width={14}
+                      height={14}
+                      decoding="async"
                     />
                     <span className="help-center__markets-badge-text">
                       {t("help-center_badge-text")}
@@ -269,6 +328,7 @@ const HelpCenter = ({ className }) => {
                       faq={market.content}
                       icon={market.icon}
                       classNames={["help-center--market"]}
+                      titleHeadingLevel={3}
                     />
                   ))}
                 </div>
@@ -285,6 +345,7 @@ const HelpCenter = ({ className }) => {
                   faq={FAQ_BEGINNERS[0].content}
                   icon={beginnersTerminologyIcon}
                   classNames={["help-center--beginners"]}
+                  titleHeadingLevel={4}
                 />
               </div>
             </div>
