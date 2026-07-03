@@ -65,3 +65,8 @@
     }
   }
 }
+
+/* Marketing heroes clear the fixed header — mid-page ContainerWrapper blocks must not stack a second spacer. */
+#main-container .header-offset-placeholder {
+  height: 0 !important;
+}
