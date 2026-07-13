@@ -1,0 +1,250 @@
+import React, { useMemo } from "react";
+import { graphql } from "gatsby";
+import { useI18next } from "gatsby-plugin-react-i18next";
+import PageBackground from "../components/shared/page-background";
+import Seo from "../components/shared/seo";
+import TradingHubContent from "../components/trading-hub/trading-hub-content";
+import {
+  mapArticle,
+  mapCategory,
+  mapLandingPage,
+  sortArticlesByOrderRank,
+} from "../helpers/sanity/map-trading-hub-data";
+import "../assets/styles/index.scss";
+
+const TradingHubLandingPage = ({ data, serverData }) => {
+  const { language } = useI18next();
+
+  const landingPageRaw = serverData?.landingPage || data.landingPage;
+  const categoriesRaw = serverData?.categories || data.categories?.nodes || [];
+  const articlesRaw = serverData?.articles || data.articles?.nodes || [];
+
+  const landingPage = useMemo(
+    () => mapLandingPage(landingPageRaw, language),
+    [landingPageRaw, language]
+  );
+
+  const categories = useMemo(
+    () =>
+      categoriesRaw
+        .map((node) => mapCategory(node, language))
+        .filter(Boolean)
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+    [categoriesRaw, language]
+  );
+
+  const articles = useMemo(
+    () =>
+      sortArticlesByOrderRank(
+        articlesRaw
+          .map((node) => mapArticle(node, language))
+          .filter(Boolean)
+      ),
+    [articlesRaw, language]
+  );
+
+  const seo = landingPage?.seo || {};
+
+  return (
+    <PageBackground backgroundType="homepage-bg-1">
+      <Seo
+        title={seo.title || landingPage?.hubTitle || "Trading Hub"}
+        description={seo.description || landingPage?.heroSubtitle || ""}
+      />
+      <TradingHubContent
+        locale={language}
+        landingPage={landingPage}
+        categories={categories}
+        articles={articles}
+        sectionTitle={landingPage?.hubTitle}
+      />
+    </PageBackground>
+  );
+};
+
+export async function getServerData() {
+  try {
+    const { fetchTradingHubDataSSR } = require("../helpers/sanity/gatsby-source");
+    const ssrData = await fetchTradingHubDataSSR();
+    return { props: ssrData };
+  } catch (err) {
+    console.error("[SSR] trading-hub landing:", err.message);
+    return { props: {} };
+  }
+}
+
+export default TradingHubLandingPage;
+
+export const query = graphql`
+  query TradingHubLandingPage($language: String!) {
+    locales: allLocale(filter: { language: { eq: $language } }) {
+      edges {
+        node {
+          ns
+          data
+          language
+        }
+      }
+    }
+    landingPage: sanityTradingHubPage {
+      heroBadge {
+        _key
+        language
+        value
+      }
+      heroTitle {
+        _key
+        language
+        value
+      }
+      heroSubtitle {
+        _key
+        language
+        value
+      }
+      heroCtaLabel {
+        _key
+        language
+        value
+      }
+      heroImageDesktop {
+        asset {
+          url
+        }
+      }
+      heroImageMobile {
+        asset {
+          url
+        }
+      }
+      sectionEyebrow {
+        _key
+        language
+        value
+      }
+      allTabLabel {
+        _key
+        language
+        value
+      }
+      hubTitle {
+        _key
+        language
+        value
+      }
+      searchPlaceholder {
+        _key
+        language
+        value
+      }
+      loadMoreLabel {
+        _key
+        language
+        value
+      }
+      newBadgeLabel {
+        _key
+        language
+        value
+      }
+      seo {
+        _key
+        language
+        value {
+          title
+          description
+        }
+      }
+    }
+    categories: allSanityHubCategory(sort: { sortOrder: ASC }) {
+      nodes {
+        id
+        sortOrder
+        slug {
+          current
+        }
+        title {
+          _key
+          language
+          value
+        }
+      }
+    }
+    articles: allSanityHubArticle(sort: { orderRank: ASC }) {
+      nodes {
+        id
+        publishToSites
+        orderRank
+        publishedAt
+        slug {
+          current
+        }
+        title {
+          _key
+          language
+          value
+        }
+        subtitle {
+          _key
+          language
+          value
+        }
+        body {
+          _key
+          language
+          value {
+            _key
+            _type
+            style
+            listItem
+            level
+            children {
+              _key
+              _type
+              text
+              marks
+            }
+            alt
+            asset {
+              _ref
+            }
+          }
+        }
+        readTimeMinutes
+        isNew
+        categorySlug
+        thumbnail {
+          asset {
+            url
+          }
+        }
+        category {
+          slug {
+            current
+          }
+          title {
+            _key
+            language
+            value
+          }
+        }
+        author {
+          name
+          role {
+            _key
+            language
+            value
+          }
+        }
+        seo {
+          _key
+          language
+          value {
+            title
+            description
+          }
+        }
+      }
+    }
+  }
+`;
